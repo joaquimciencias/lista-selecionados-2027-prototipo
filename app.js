@@ -190,17 +190,42 @@ function deviceId() {
   return value;
 }
 
-async function submitToBackend(payload) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload),
+function submitToBackend(payload, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", API_URL);
+    request.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+
+    request.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable || !onProgress) return;
+      // Segura em 95% até o servidor confirmar que recebeu e salvou.
+      onProgress(Math.min(95, Math.round((event.loaded / event.total) * 100)));
+    });
+
+    request.addEventListener("load", () => {
+      let result;
+      try {
+        result = JSON.parse(request.responseText);
+      } catch (_) {
+        reject(new Error("O servidor respondeu de um jeito inesperado."));
+        return;
+      }
+      if (request.status < 200 || request.status >= 300 || !result.ok) {
+        reject(new Error(result.error || "O envio não foi aceito."));
+        return;
+      }
+      if (onProgress) onProgress(100);
+      resolve(result);
+    });
+    request.addEventListener("error", () => {
+      reject(new Error("Falha de conexão durante o envio."));
+    });
+    request.addEventListener("timeout", () => {
+      reject(new Error("O envio demorou demais. Confira sua conexão e tente de novo."));
+    });
+    request.timeout = 120000;
+    request.send(JSON.stringify(payload));
   });
-  const result = await response.json();
-  if (!response.ok || !result.ok) {
-    throw new Error(result.error || "O envio não foi aceito.");
-  }
-  return result;
 }
 
 function openGallery(id) {
@@ -284,7 +309,18 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     return;
   }
 
+  const progressBox = document.querySelector("#upload-progress");
+  const progressBar = document.querySelector("#upload-progress-bar");
+  const progressPercent = document.querySelector("#upload-progress-percent");
+  const updateProgress = (percent) => {
+    progressBar.value = percent;
+    progressPercent.textContent = `${percent}%`;
+  };
+
   button.disabled = true;
+  button.textContent = "Enviando…";
+  progressBox.hidden = false;
+  updateProgress(0);
   feedback.textContent = "Enviando fotos para conferência…";
   try {
     const result = await submitToBackend({
@@ -298,7 +334,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
       elapsedMs: Date.now() - startedAt,
       deviceId: deviceId(),
       photos: selectedPhotos.map((dataUrl) => ({ dataUrl })),
-    });
+    }, updateProgress);
     selectedPhotos = [];
     event.target.reset();
     renderPhotoPreview();
@@ -307,6 +343,8 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     feedback.textContent = `Não consegui enviar: ${error.message}`;
   } finally {
     button.disabled = false;
+    button.textContent = "Enviar fotos";
+    progressBox.hidden = true;
   }
 });
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
-  <link rel="stylesheet" href="styles.css?v=20261221-1523">
+  <link rel="stylesheet" href="styles.css?v=20261221-1549">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -90,6 +90,14 @@
 
         <p id="duplicate-warning" class="warning" hidden></p>
         <button class="primary-button" type="submit">Enviar fotos</button>
+        <div id="upload-progress" class="upload-progress" hidden>
+          <div class="upload-progress-head">
+            <span>Enviando fotos…</span>
+            <strong id="upload-progress-percent">0%</strong>
+          </div>
+          <progress id="upload-progress-bar" max="100" value="0"></progress>
+          <p>Não feche esta página até aparecer a confirmação.</p>
+        </div>
         <p id="send-feedback" class="feedback" aria-live="polite"></p>
       </form>
 
@@ -159,6 +167,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261221-1546"></script>
+  <script src="app.js?v=20261221-1549"></script>
 </body>
 </html>
