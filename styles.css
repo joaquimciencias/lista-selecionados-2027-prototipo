@@ -327,3 +327,15 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
   .consult-open { min-height: 54px; font-size: 1.1rem; }
   .consult-help { font-size: .98rem; }
 }
+
+/* Celular: busca fixa em uma única barra retangular, fácil de ler. */
+@media (max-width: 620px) {
+  .consult-filters {
+    position: sticky; top: 48px; z-index: 10;
+    display: block; padding: 8px; border-radius: 14px;
+    box-shadow: 0 6px 16px rgb(23 33 27 / 12%);
+  }
+  .consult-filters .search-box { display: block; }
+  .consult-filters .search-box input { min-height: 52px; font-size: 1.08rem; }
+  .consult-filters label:not(.search-box), .consult-filters .clear-filters { display: none; }
+}
