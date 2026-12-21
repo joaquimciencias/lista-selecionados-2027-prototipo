@@ -268,8 +268,6 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
 }
 
 /* Consulta reformulada: tela larga, fotos preenchendo o cartão, busca fácil. */
-body:has(#view-consult.active) main { width: min(1440px, calc(100% - 20px)); }
-body:has(#view-consult.active) .hero, body:has(#view-consult.active) .tabs { width: min(1100px, calc(100% - 20px)); }
 #view-consult { padding: clamp(14px, 2.5vw, 30px); }
 .consult-intro { font-size: 1.2rem; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
 .consult-filters {
