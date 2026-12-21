@@ -301,3 +301,29 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
   .consult-filters { top: 48px; }
   #consult-list .thumb-row { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
+
+/* Celular pequeno: busca e cartão compactos, foto legível sem tomar a tela. */
+@media (max-width: 620px) {
+  #view-consult { padding: 14px 12px; }
+  #view-consult h2 { font-size: 1.55rem; margin-bottom: 8px; }
+  .consult-intro { font-size: 1rem; padding: 10px 12px; margin-bottom: 12px; }
+  .consult-filters {
+    position: static; grid-template-columns: 1fr 1fr; gap: 10px;
+    padding: 12px; border-width: 1px;
+  }
+  .consult-filters .search-box { grid-column: 1 / -1; }
+  .consult-filters label { font-size: .95rem; gap: 5px; }
+  .consult-filters .search-box input { min-height: 54px; font-size: 1.1rem; }
+  .consult-filters select { min-height: 50px; padding: 10px; }
+  .clear-filters { grid-column: 1 / -1; min-height: 48px; padding: 10px; }
+  .consult-count { font-size: 1rem; margin: 12px 2px 10px; }
+  #consult-list.cards { gap: 14px; }
+  #consult-list .card { padding: 12px; border-radius: 16px; }
+  #consult-list .card h3 { font-size: 1.25rem; }
+  #consult-list .meta { font-size: .98rem; margin-bottom: 10px; }
+  #consult-list .thumb-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  #consult-list .thumb-row img { aspect-ratio: 3 / 4; border-radius: 10px; }
+  #consult-list .thumb-row img:only-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+  .consult-open { min-height: 54px; font-size: 1.1rem; }
+  .consult-help { font-size: .98rem; }
+}
