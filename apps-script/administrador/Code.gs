@@ -65,6 +65,9 @@ function setup() {
 }
 
 function listSubmissions() {
+  // Lista leve: NÃO embute as fotos. Antes cada foto pendente ia em base64
+  // na listagem, o que deixava a administração lenta e fazia atualizar,
+  // aprovar e apagar parecerem travados. Foto só carrega ao abrir o envio.
   return readRows_()
     .filter(function (row) { return row.status !== 'deleted'; })
     .sort(function (a, b) {
@@ -85,20 +88,24 @@ function listSubmissions() {
         status: row.status,
         reviewedAt: row.conferido_em,
         note: row.observacao,
-        photos: parseFiles_(row.arquivos_json).map(function (file) {
-          return {
-            id: file.id,
-            name: file.name,
-            // Foto pendente continua privada: a administração recebe a imagem
-            // direto do Apps Script, sem liberar link público.
-            url: row.status === 'approved'
-              ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800'
-              : privatePhotoDataUrl_(file.id),
-            viewUrl: 'https://drive.google.com/file/d/' + encodeURIComponent(file.id) + '/view',
-          };
-        }),
+        photoCount: parseFiles_(row.arquivos_json).length,
       };
     });
+}
+
+function getSubmissionPhotos(id) {
+  const found = findRow_(id);
+  if (found.row.status === 'deleted') throw new Error('Este envio já foi apagado.');
+  return parseFiles_(found.row.arquivos_json).map(function (file) {
+    return {
+      id: file.id,
+      name: file.name,
+      url: found.row.status === 'approved'
+        ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800'
+        : privatePhotoDataUrl_(file.id),
+      viewUrl: 'https://drive.google.com/file/d/' + encodeURIComponent(file.id) + '/view',
+    };
+  });
 }
 
 function reviewSubmission(id, decision, note) {
@@ -114,27 +121,44 @@ function reviewSubmission(id, decision, note) {
   lock.waitLock(30000);
   try {
     const found = findRow_(id);
-    const folder = DriveApp.getFolderById(found.row.pasta_id);
-    const destination = DriveApp.getFolderById(decisions[decision]);
-    folder.moveTo(destination);
-
-    const files = parseFiles_(found.row.arquivos_json);
-    if (decision === 'approved') {
-      folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      files.forEach(function (file) {
-        DriveApp.getFileById(file.id)
-          .setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-      });
-    } else {
-      makePrivate_(folder);
-      files.forEach(function (file) { makePrivate_(DriveApp.getFileById(file.id)); });
+    if (found.row.status === 'deleted') throw new Error('Este envio já foi apagado.');
+    const warnings = [];
+    let folder = null;
+    try { folder = DriveApp.getFolderById(found.row.pasta_id); } catch (_) {
+      warnings.push('A pasta das fotos não foi encontrada no Drive.');
+    }
+    if (folder) {
+      try { folder.moveTo(DriveApp.getFolderById(decisions[decision])); } catch (_) {
+        warnings.push('Não consegui mover a pasta no Drive, mas o status foi atualizado.');
+      }
+      const files = parseFiles_(found.row.arquivos_json);
+      try {
+        if (decision === 'approved') {
+          folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          files.forEach(function (file) {
+            DriveApp.getFileById(file.id)
+              .setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+          });
+        } else {
+          makePrivate_(folder);
+          files.forEach(function (file) { makePrivate_(DriveApp.getFileById(file.id)); });
+        }
+      } catch (_) {
+        if (decision === 'approved') {
+          throw new Error('Não consegui liberar as fotos aprovadas no Drive. Nada foi publicado; confira a conta e tente de novo.');
+        }
+        warnings.push('Não consegui deixar as fotos privadas no Drive; confira manualmente.');
+      }
+    } else if (decision === 'approved') {
+      throw new Error('A pasta das fotos não foi encontrada no Drive. Nada foi publicado.');
     }
 
     const sheet = getSheet_();
     sheet.getRange(found.rowNumber, 8).setValue(decision);
     sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
     sheet.getRange(found.rowNumber, 12).setValue(cleanText_(note, 300));
-    return { ok: true, id: id, status: decision };
+    SpreadsheetApp.flush();
+    return { ok: true, id: id, status: decision, warnings: warnings };
   } finally {
     lock.releaseLock();
   }
@@ -174,7 +198,8 @@ function updateSubmissionDetails(id, details) {
       // do nome já ficou salva e continua valendo para o público.
     }
 
-    return { ok: true, id: id, regional: regional, school: school, shift: shift };
+    SpreadsheetApp.flush();
+    return { ok: true, id: id, regional: regional, school: school, shift: shift, status: found.row.status };
   } finally {
     lock.releaseLock();
   }
@@ -185,14 +210,26 @@ function deleteSubmission(id) {
   lock.waitLock(30000);
   try {
     const found = findRow_(id);
-    const folder = DriveApp.getFolderById(found.row.pasta_id);
-    folder.setTrashed(true);
+    if (found.row.status === 'deleted') return { ok: true, id: id, status: 'deleted', already: true };
 
+    // A planilha manda: marca apagado primeiro, para sair da administração
+    // e da consulta pública mesmo se a pasta já estiver na lixeira ou
+    // tiver sido apagada manualmente no Drive.
     const sheet = getSheet_();
     sheet.getRange(found.rowNumber, 6, 1, 3).setValues([['', '', 'deleted']]);
     sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
-    sheet.getRange(found.rowNumber, 12).setValue('Fotos movidas para a lixeira pelo administrador.');
-    return { ok: true, id: id, status: 'deleted' };
+    sheet.getRange(found.rowNumber, 12).setValue('Apagado pelo administrador.');
+    SpreadsheetApp.flush();
+
+    let trashed = false;
+    try {
+      const folder = DriveApp.getFolderById(found.row.pasta_id);
+      if (!folder.isTrashed()) folder.setTrashed(true);
+      trashed = true;
+    } catch (_) {
+      // Pasta ausente ou já na lixeira não impede apagar o envio.
+    }
+    return { ok: true, id: id, status: 'deleted', trashed: trashed };
   } finally {
     lock.releaseLock();
   }
