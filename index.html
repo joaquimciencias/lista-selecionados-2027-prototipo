@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo — Listas de Selecionados 2027</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="prototype-banner" role="note">
+    PROTÓTIPO — dados fictícios, não é oficial
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">Educadores Sociais Voluntários</p>
+    <h1>Listas de selecionados 2027</h1>
+    <p>Envie as fotos da lista da escola. Depois da conferência do administrador, as fotos aprovadas ficam disponíveis para consulta.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Áreas do protótipo">
+    <button type="button" class="tab active" data-view="send">Enviar fotos</button>
+    <button type="button" class="tab" data-view="consult">Consultar escolas</button>
+    <button type="button" class="tab" data-view="admin">Administrador</button>
+  </nav>
+
+  <main>
+    <section id="view-send" class="view active" aria-labelledby="send-title">
+      <h2 id="send-title">Enviar fotos da lista</h2>
+      <div class="photo-tips" aria-label="Como tirar uma boa foto">
+        <p><strong>Antes de enviar:</strong></p>
+        <ul>
+          <li>Tire a foto reta, com a lista inteira aparecendo.</li>
+          <li>Evite sombra e confira se dá para ler.</li>
+          <li>Se a lista tiver várias páginas, envie uma foto de cada página.</li>
+        </ul>
+      </div>
+
+      <form id="submission-form">
+        <label>
+          Regional
+          <select id="regional" required>
+            <option value="">Escolha a regional</option>
+            <option>Planaltina</option>
+            <option>Sobradinho</option>
+            <option>Ceilândia</option>
+            <option>Taguatinga</option>
+            <option>Gama</option>
+            <option>Plano Piloto</option>
+            <option>Outra</option>
+          </select>
+        </label>
+
+        <label>
+          Nome da escola
+          <input id="school" type="text" autocomplete="organization" placeholder="Ex.: Escola Classe Exemplo" required>
+        </label>
+
+        <fieldset>
+          <legend>Turno da lista</legend>
+          <div class="shift-options" id="shift-options">
+            <button type="button" class="shift selected" data-shift="Matutino">Matutino</button>
+            <button type="button" class="shift" data-shift="Vespertino">Vespertino</button>
+            <button type="button" class="shift" data-shift="Matutino e vespertino">Os dois</button>
+            <button type="button" class="shift" data-shift="Não sei">Não sei</button>
+          </div>
+        </fieldset>
+
+        <label class="file-picker">
+          <span>Escolher fotos da lista</span>
+          <small>Você pode escolher várias fotos.</small>
+          <input id="photos" type="file" accept="image/*" multiple required>
+        </label>
+        <div id="photo-preview" class="photo-preview" aria-live="polite"></div>
+
+        <details class="optional-box">
+          <summary>Seu nome e WhatsApp (opcional)</summary>
+          <p>Só para o administrador pedir uma foto melhor, se precisar. Não aparece na consulta.</p>
+          <label>
+            Seu nome
+            <input id="sender-name" type="text" autocomplete="name">
+          </label>
+          <label>
+            Seu WhatsApp
+            <input id="sender-phone" type="tel" autocomplete="tel" inputmode="tel">
+          </label>
+        </details>
+
+        <p id="duplicate-warning" class="warning" hidden></p>
+        <button class="primary-button" type="submit">Enviar fotos</button>
+        <p id="send-feedback" class="feedback" aria-live="polite"></p>
+      </form>
+
+      <aside class="helper-box">
+        <h3>Não consegue enviar por aqui?</h3>
+        <p>Mande a foto no privado para o administrador ou para um ajudante. A pessoa ajudante faz o envio por você. Não mande foto solta no grupo grande.</p>
+      </aside>
+    </section>
+
+    <section id="view-consult" class="view" aria-labelledby="consult-title">
+      <h2 id="consult-title">Consultar escolas</h2>
+      <p>Ache a escola e abra as fotos aprovadas para conferir a lista.</p>
+      <div class="filters">
+        <label>
+          Buscar escola
+          <input id="search" type="search" placeholder="Digite o nome da escola">
+        </label>
+        <label>
+          Regional
+          <select id="filter-regional">
+            <option value="">Todas</option>
+            <option>Planaltina</option>
+            <option>Sobradinho</option>
+            <option>Ceilândia</option>
+            <option>Taguatinga</option>
+            <option>Gama</option>
+            <option>Plano Piloto</option>
+            <option>Outra</option>
+          </select>
+        </label>
+        <label>
+          Turno
+          <select id="filter-shift">
+            <option value="">Todos</option>
+            <option>Matutino</option>
+            <option>Vespertino</option>
+            <option>Matutino e vespertino</option>
+            <option>Não sei</option>
+          </select>
+        </label>
+      </div>
+      <div id="consult-list" class="cards"></div>
+    </section>
+
+    <section id="view-admin" class="view" aria-labelledby="admin-title">
+      <h2 id="admin-title">Administrador</h2>
+      <p class="warning">Área de teste do protótipo, sem senha. Num sistema real, esta área precisa de login.</p>
+      <div id="admin-stats" class="stats"></div>
+      <h3>Aguardando conferência</h3>
+      <div id="pending-list" class="cards"></div>
+      <h3>Já conferidos</h3>
+      <div id="reviewed-list" class="cards"></div>
+      <button id="reset-demo" class="danger-button" type="button">Restaurar dados fictícios de teste</button>
+    </section>
+  </main>
+
+  <div id="gallery" class="gallery" hidden role="dialog" aria-modal="true" aria-label="Fotos da lista">
+    <div class="gallery-header">
+      <div>
+        <strong id="gallery-title"></strong>
+        <span id="gallery-counter"></span>
+      </div>
+      <button id="gallery-close" type="button" aria-label="Fechar fotos">Fechar</button>
+    </div>
+    <div class="gallery-stage">
+      <img id="gallery-image" alt="Foto da lista de selecionados">
+    </div>
+    <div class="gallery-actions">
+      <button id="gallery-prev" type="button">Anterior</button>
+      <button id="gallery-zoom" type="button">Ampliar</button>
+      <button id="gallery-next" type="button">Próxima</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Protótipo para teste. Os dados ficam salvos somente neste navegador.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
