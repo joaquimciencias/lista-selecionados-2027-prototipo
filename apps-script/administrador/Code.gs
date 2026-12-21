@@ -168,6 +168,7 @@ function reviewSubmission(id, decision, note) {
     sheet.getRange(found.rowNumber, 8).setValue(decision);
     sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
     sheet.getRange(found.rowNumber, 12).setValue(cleanText_(note, 300));
+    touchVersion_();
     SpreadsheetApp.flush();
     return { ok: true, id: id, status: decision, warnings: warnings };
   } finally {
@@ -209,6 +210,7 @@ function updateSubmissionDetails(id, details) {
       // do nome já ficou salva e continua valendo para o público.
     }
 
+    touchVersion_();
     SpreadsheetApp.flush();
     return { ok: true, id: id, regional: regional, school: school, shift: shift, status: found.row.status };
   } finally {
@@ -230,6 +232,7 @@ function deleteSubmission(id) {
     sheet.getRange(found.rowNumber, 6, 1, 3).setValues([['', '', 'deleted']]);
     sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
     sheet.getRange(found.rowNumber, 12).setValue('Apagado pelo administrador.');
+    touchVersion_();
     SpreadsheetApp.flush();
 
     let trashed = false;
@@ -243,6 +246,19 @@ function deleteSubmission(id) {
     return { ok: true, id: id, status: 'deleted', trashed: trashed };
   } finally {
     lock.releaseLock();
+  }
+}
+
+function touchVersion_() {
+  // Avisa a consulta pública que algo mudou: ela busca a lista nova
+  // na próxima abertura, sem esperar cache nenhum.
+  try {
+    const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    let sheet = spreadsheet.getSheetByName('Controle');
+    if (!sheet) sheet = spreadsheet.insertSheet('Controle');
+    sheet.getRange('A1').setValue(String(Date.now()));
+  } catch (_) {
+    // Se falhar, a consulta atualiza quando o cache vencer.
   }
 }
 

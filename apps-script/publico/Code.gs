@@ -106,7 +106,8 @@ function listApproved_() {
   // planilha é lida uma vez e o resultado é reaproveitado, em vez de
   // 600 leituras seguidas travarem o Apps Script.
   const cache = CacheService.getScriptCache();
-  const cached = cache.get('approved-v1');
+  const cacheKey = 'approved-' + readVersion_();
+  const cached = cache.get(cacheKey);
   if (cached) {
     try { return JSON.parse(cached); } catch (_) {}
   }
@@ -132,8 +133,21 @@ function listApproved_() {
         }),
       };
     });
-  try { cache.put('approved-v1', JSON.stringify(result), 120); } catch (_) {}
+  try { cache.put(cacheKey, JSON.stringify(result), 600); } catch (_) {}
   return result;
+}
+
+function readVersion_() {
+  // Carimbo que a administração muda ao aprovar, editar ou apagar.
+  // Ler só esta célula é leve; quando o carimbo muda, a consulta busca
+  // a lista nova na hora, sem esperar o cache vencer.
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Controle');
+    if (!sheet) return '0';
+    return String(sheet.getRange('A1').getValue() || '0');
+  } catch (_) {
+    return '0';
+  }
 }
 
 function validateSubmission_(payload) {
