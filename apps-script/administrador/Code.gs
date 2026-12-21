@@ -140,6 +140,46 @@ function reviewSubmission(id, decision, note) {
   }
 }
 
+function updateSubmissionDetails(id, details) {
+  const regionals = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+  const shifts = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
+  const regional = cleanText_(details && details.regional, 60);
+  const school = cleanText_(details && details.school, 140);
+  const shift = cleanText_(details && details.shift, 40);
+  if (!school) throw new Error('Informe o nome correto da escola.');
+  if (regionals.indexOf(regional) === -1) throw new Error('Regional inválida.');
+  if (shifts.indexOf(shift) === -1) throw new Error('Turno inválido.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const found = findRow_(id);
+    if (found.row.status === 'deleted') throw new Error('Este envio já foi apagado.');
+
+    const sheet = getSheet_();
+    sheet.getRange(found.rowNumber, 3, 1, 3).setValues([[regional, school, shift]]);
+
+    // Mantém a pasta do Drive fácil de reconhecer, sem mudar as fotos.
+    try {
+      const folder = DriveApp.getFolderById(found.row.pasta_id);
+      const parts = folder.getName().split(' — ');
+      if (parts.length >= 3) {
+        parts[1] = school;
+        folder.setName(parts.join(' — '));
+      } else {
+        folder.setName(school + ' — ' + String(id).slice(0, 8));
+      }
+    } catch (_) {
+      // A consulta usa a planilha; se renomear a pasta falhar, a correção
+      // do nome já ficou salva e continua valendo para o público.
+    }
+
+    return { ok: true, id: id, regional: regional, school: school, shift: shift };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function deleteSubmission(id) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);

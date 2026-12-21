@@ -27,6 +27,12 @@
     .meta { color: #52645a; line-height: 1.5; }
     .thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0; }
     .thumbs img { width: 150px; height: 190px; object-fit: cover; border: 1px solid #ccd8d0; border-radius: 10px; background: #eef3ef; }
+    .edit-box { background: #f7faf7; border: 1px solid #d7e2da; border-radius: 12px; padding: 14px; margin-top: 12px; }
+    .edit-box summary { cursor: pointer; font-weight: 800; color: #0e4d30; }
+    .edit-grid { display: grid; grid-template-columns: 1fr 2fr 1fr auto; gap: 10px; align-items: end; margin-top: 12px; }
+    .edit-grid label { display: grid; gap: 6px; font-weight: 700; }
+    .edit-grid input { font: inherit; border: 1px solid #9db3a5; border-radius: 10px; padding: 12px 14px; width: 100%; }
+    .save-details { background: #176b45; color: white; }
     .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
     .approve { background: #176b45; color: white; }
     .duplicate { background: #f1c40f; color: #17211b; }
@@ -40,7 +46,7 @@
     .gallery-stage { flex: 1; overflow: auto; display: grid; place-items: center; padding: 10px; }
     .gallery-stage img { max-width: 100%; max-height: 100%; background: white; }
     .gallery-stage img.zoomed { max-width: none; max-height: none; width: 1600px; }
-    @media (max-width: 650px) { .stats { grid-template-columns: 1fr; } .actions button { flex: 1 1 45%; } }
+    @media (max-width: 650px) { .stats, .edit-grid { grid-template-columns: 1fr; } .actions button { flex: 1 1 45%; } }
   </style>
 </head>
 <body>
@@ -136,6 +142,13 @@
         : '<p class="empty">Nenhum envio nesta situação.</p>';
     }
 
+    function optionsHtml(values, selected) {
+      return values.map(function (value) {
+        return '<option value="' + escapeHtml(value) + '"' +
+          (value === selected ? ' selected' : '') + '>' + escapeHtml(value) + '</option>';
+      }).join('');
+    }
+
     function cardHtml(item) {
       const sender = item.senderName || item.senderPhone
         ? '<br>Enviado por: ' + escapeHtml(item.senderName || 'Não informado') +
@@ -150,6 +163,19 @@
         '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) +
         ' · ' + item.photos.length + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + sender + '</p>' +
         '<div class="thumbs">' + thumbs + '</div>' +
+        '<details class="edit-box">' +
+          '<summary>Corrigir nome da escola, regional ou turno</summary>' +
+          '<div class="edit-grid">' +
+            '<label>Regional<select data-edit-regional="' + item.id + '">' +
+              optionsHtml(['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'], item.regional) +
+            '</select></label>' +
+            '<label>Nome correto da escola<input data-edit-school="' + item.id + '" value="' + escapeHtml(item.school) + '" maxlength="140"></label>' +
+            '<label>Turno<select data-edit-shift="' + item.id + '">' +
+              optionsHtml(['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'], item.shift) +
+            '</select></label>' +
+            '<button class="save-details" data-save-details="' + item.id + '">Salvar correção</button>' +
+          '</div>' +
+        '</details>' +
         '<div class="actions">' +
           '<button class="pending" data-gallery="' + item.id + '">Ver fotos grandes</button>' +
           '<button class="approve" data-review="approved" data-id="' + item.id + '">Aprovar e publicar</button>' +
@@ -178,6 +204,24 @@
         })
         .withFailureHandler(showError)
         .reviewSubmission(id, decision, '');
+    }
+
+    function saveDetails(id) {
+      const school = document.querySelector('[data-edit-school="' + id + '"]').value.trim();
+      const regional = document.querySelector('[data-edit-regional="' + id + '"]').value;
+      const shift = document.querySelector('[data-edit-shift="' + id + '"]').value;
+      if (!school) {
+        document.getElementById('message').textContent = 'Informe o nome correto da escola.';
+        return;
+      }
+      document.getElementById('message').textContent = 'Salvando correção…';
+      google.script.run
+        .withSuccessHandler(function () {
+          document.getElementById('message').textContent = 'Correção salva.';
+          load();
+        })
+        .withFailureHandler(showError)
+        .updateSubmissionDetails(id, { regional: regional, school: school, shift: shift });
     }
 
     function remove(id) {
@@ -218,6 +262,8 @@
       if (deleteButton) remove(deleteButton.dataset.delete);
       const galleryButton = event.target.closest('[data-gallery]');
       if (galleryButton) openGallery(galleryButton.dataset.gallery);
+      const saveButton = event.target.closest('[data-save-details]');
+      if (saveButton) saveDetails(saveButton.dataset.saveDetails);
     });
 
     document.getElementById('filter').addEventListener('change', render);
