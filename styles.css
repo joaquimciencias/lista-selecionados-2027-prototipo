@@ -266,3 +266,40 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
   .tab { min-height: 88px; }
   .file-picker { min-height: 210px; padding: 20px 14px; }
 }
+
+/* Consulta reformulada: tela larga, fotos preenchendo o cartão, busca fácil. */
+body:has(#view-consult.active) main { width: min(1440px, calc(100% - 20px)); }
+body:has(#view-consult.active) .hero, body:has(#view-consult.active) .tabs { width: min(1100px, calc(100% - 20px)); }
+#view-consult { padding: clamp(14px, 2.5vw, 30px); }
+.consult-intro { font-size: 1.2rem; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.consult-filters {
+  position: sticky; top: 52px; z-index: 10;
+  background: #fff; border: 2px solid var(--green); border-radius: 18px;
+  padding: 14px; box-shadow: 0 8px 22px rgb(23 33 27 / 10%);
+}
+.consult-filters .search-box input { min-height: 64px; font-size: 1.25rem; border-color: var(--green); }
+.clear-filters { min-height: 56px; align-self: end; border: 2px solid var(--green); border-radius: 12px; background: #fff; color: var(--green-dark); font-weight: 900; padding: 12px 16px; }
+.consult-count { font-weight: 900; color: var(--green-dark); font-size: 1.1rem; margin: 16px 2px 12px; }
+#consult-list.cards { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 18px; align-items: start; }
+#consult-list .card { padding: 16px; border: 2px solid var(--line); }
+#consult-list .card h3 { font-size: 1.5rem; line-height: 1.2; }
+#consult-list .meta { font-size: 1.05rem; font-weight: 700; }
+#consult-list .thumb-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px; overflow: visible; padding: 0;
+}
+#consult-list .thumb-row img {
+  width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+  border-radius: 12px; cursor: zoom-in; background: var(--soft);
+}
+#consult-list .thumb-row img:only-child { aspect-ratio: 4 / 5; }
+.consult-open { width: 100%; min-height: 64px; font-size: 1.25rem; }
+.consult-empty { grid-column: 1 / -1; text-align: center; background: #fff8dc; border: 1px solid #ecd27a; border-radius: 18px; padding: 28px 18px; font-size: 1.15rem; }
+.consult-help { color: var(--muted); text-align: center; margin: 22px auto 4px; max-width: 760px; }
+@media (min-width: 720px) {
+  .consult-filters { grid-template-columns: 2.2fr 1fr 1fr auto; align-items: end; }
+}
+@media (max-width: 560px) {
+  .consult-filters { top: 48px; }
+  #consult-list .thumb-row { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+}

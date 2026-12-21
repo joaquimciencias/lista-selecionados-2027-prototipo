@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
-  <link rel="stylesheet" href="styles.css?v=20261221-1602">
+  <link rel="stylesheet" href="styles.css?v=20261221-1703">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -116,16 +116,16 @@
 
     <section id="view-consult" class="view" aria-labelledby="consult-title">
       <h2 id="consult-title">Consultar escolas</h2>
-      <p class="intro">Digite o nome da escola. Depois toque em <strong>Ver fotos</strong> para conferir a lista aprovada.</p>
-      <div class="filters">
-        <label>
-          Buscar escola
-          <input id="search" type="search" placeholder="Digite o nome da escola">
+      <p class="intro consult-intro">É simples: <strong>1)</strong> digite o nome da escola, <strong>2)</strong> ache a escola na lista, <strong>3)</strong> toque numa foto para ver grande e conferir seu nome.</p>
+      <div class="filters consult-filters">
+        <label class="search-box">
+          Nome da escola
+          <input id="search" type="search" placeholder="Ex.: Escola Classe 302" autocomplete="off">
         </label>
         <label>
           Regional
           <select id="filter-regional">
-            <option value="">Todas</option>
+            <option value="">Todas as regionais</option>
             <option>Planaltina</option>
             <option>Sobradinho</option>
             <option>Ceilândia</option>
@@ -138,15 +138,18 @@
         <label>
           Turno
           <select id="filter-shift">
-            <option value="">Todos</option>
+            <option value="">Todos os turnos</option>
             <option>Matutino</option>
             <option>Vespertino</option>
             <option>Matutino e vespertino</option>
             <option>Não sei</option>
           </select>
         </label>
+        <button type="button" id="clear-filters" class="clear-filters">Limpar busca</button>
       </div>
+      <p id="consult-count" class="consult-count" aria-live="polite"></p>
       <div id="consult-list" class="cards"></div>
+      <p class="consult-help">Não achou sua escola? Ela pode ainda não ter sido enviada ou aprovada. Confira a ortografia, limpe a busca para ver todas, ou pergunte no grupo.</p>
     </section>
 
   </main>
@@ -174,6 +177,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261221-1656"></script>
+  <script src="app.js?v=20261221-1703"></script>
 </body>
 </html>
