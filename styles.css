@@ -491,3 +491,13 @@ h2 { font-size: 1.55rem; }
   .consult-filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
   .consult-filters input, .consult-filters select { font-size: .8rem; padding: 6px 4px; }
 }
+
+/* Caixas da busca todas do mesmo tamanho, letra bem pequena. */
+.consult-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.consult-filters input, .consult-filters select, .clear-filters {
+  width: 100%; font-size: .75rem;
+}
+@media (max-width: 620px) {
+  .consult-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .consult-filters input, .consult-filters select, .clear-filters { font-size: .72rem; padding: 6px 3px; }
+}
