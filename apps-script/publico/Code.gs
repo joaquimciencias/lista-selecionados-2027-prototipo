@@ -1,0 +1,252 @@
+/**
+ * Backend PÚBLICO — Listas de Selecionados 2027
+ *
+ * Este projeto do Apps Script deve ser publicado assim:
+ * - Executar como: Eu (o administrador)
+ * - Quem pode acessar: Qualquer pessoa, mesmo sem login
+ *
+ * Ele propositalmente NÃO contém nenhuma função de administração.
+ * Aprovar, recusar, apagar e ver telefones só existe no projeto separado
+ * "administrador", publicado apenas para o dono da conta.
+ *
+ * Os IDs abaixo não são senhas. Eles só apontam para a pasta e a planilha.
+ * O acesso continua controlado pelas permissões do Google Drive.
+ */
+const CONFIG = {
+  RECEIVED_FOLDER_ID: '1alyAwymomByxMBu9yg7ypcoCEucNKQR3',
+  SPREADSHEET_ID: '1eU25jjCLbaYhEjhd6alsLz-fhyAiIKyjrutO7Kjfu2g',
+  SHEET_NAME: 'Envios',
+  MAX_PHOTOS: 10,
+  MAX_PHOTO_BYTES: 1500000,
+  MAX_TOTAL_BYTES: 10000000,
+};
+
+const REGIONALS = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+const SHIFTS = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
+const HEADERS = [
+  'id', 'criado_em', 'regional', 'escola', 'turno',
+  'remetente_nome', 'remetente_whatsapp', 'status',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao',
+];
+
+function doGet(e) {
+  try {
+    const action = String((e && e.parameter && e.parameter.action) || 'approved');
+    if (action === 'health') return json_({ ok: true, service: 'listas-selecionados-publico' });
+    if (action === 'approved') return json_({ ok: true, submissions: listApproved_() });
+    return json_({ ok: false, error: 'Ação não reconhecida.' });
+  } catch (error) {
+    return json_({ ok: false, error: safeError_(error) });
+  }
+}
+
+function doPost(e) {
+  let createdFolder = null;
+  try {
+    const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (payload.action !== 'submit') throw new Error('Ação não reconhecida.');
+
+    const submission = validateSubmission_(payload);
+    enforceRateLimits_(payload.deviceId);
+
+    const lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      const id = Utilities.getUuid();
+      const receivedFolder = DriveApp.getFolderById(CONFIG.RECEIVED_FOLDER_ID);
+      createdFolder = receivedFolder.createFolder(
+        Utilities.formatDate(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd HH-mm') +
+        ' — ' + submission.school + ' — ' + id.slice(0, 8)
+      );
+      makePrivate_(createdFolder);
+
+      const files = submission.photos.map(function (photo, index) {
+        const name = 'pagina-' + String(index + 1).padStart(2, '0') + '.jpg';
+        const blob = Utilities.newBlob(photo.bytes, 'image/jpeg', name);
+        const file = createdFolder.createFile(blob);
+        makePrivate_(file);
+        return { id: file.getId(), name: name };
+      });
+
+      const sheet = getSheet_();
+      sheet.appendRow([
+        id,
+        new Date().toISOString(),
+        submission.regional,
+        submission.school,
+        submission.shift,
+        submission.senderName,
+        submission.senderPhone,
+        'pending',
+        createdFolder.getId(),
+        JSON.stringify(files),
+        '',
+        '',
+      ]);
+
+      return json_({
+        ok: true,
+        id: id,
+        status: 'pending',
+        message: 'Fotos recebidas e aguardando conferência do administrador.',
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (error) {
+    if (createdFolder) {
+      try { createdFolder.setTrashed(true); } catch (_) {}
+    }
+    return json_({ ok: false, error: safeError_(error) });
+  }
+}
+
+function listApproved_() {
+  const rows = readRows_();
+  return rows
+    .filter(function (row) { return row.status === 'approved'; })
+    .sort(function (a, b) { return String(b.criado_em).localeCompare(String(a.criado_em)); })
+    .map(function (row) {
+      return {
+        id: row.id,
+        regional: row.regional,
+        school: row.escola,
+        shift: row.turno,
+        createdAt: row.criado_em,
+        photos: parseFiles_(row.arquivos_json).map(function (file) {
+          return {
+            id: file.id,
+            name: file.name,
+            url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800',
+            viewUrl: 'https://drive.google.com/file/d/' + encodeURIComponent(file.id) + '/view',
+          };
+        }),
+      };
+    });
+}
+
+function validateSubmission_(payload) {
+  // Campo invisível: pessoas não preenchem; robôs costumam preencher.
+  if (String(payload.website || '').trim()) throw new Error('Envio recusado.');
+  if (Number(payload.elapsedMs || 0) < 2500) {
+    throw new Error('Aguarde alguns segundos e tente enviar novamente.');
+  }
+
+  const regional = cleanText_(payload.regional, 40);
+  const school = cleanText_(payload.school, 140);
+  const shift = cleanText_(payload.shift, 40);
+  const senderName = cleanText_(payload.senderName, 100);
+  const senderPhone = cleanText_(payload.senderPhone, 30).replace(/[^\d+()\- ]/g, '');
+
+  if (REGIONALS.indexOf(regional) === -1) throw new Error('Escolha uma regional válida.');
+  if (school.length < 3) throw new Error('Escreva o nome da escola.');
+  if (SHIFTS.indexOf(shift) === -1) throw new Error('Escolha o turno da lista.');
+  if (!Array.isArray(payload.photos) || payload.photos.length < 1) {
+    throw new Error('Envie pelo menos uma foto da lista.');
+  }
+  if (payload.photos.length > CONFIG.MAX_PHOTOS) {
+    throw new Error('Envie no máximo ' + CONFIG.MAX_PHOTOS + ' fotos por vez.');
+  }
+
+  let total = 0;
+  const photos = payload.photos.map(function (photo) {
+    const dataUrl = String((photo && photo.dataUrl) || '');
+    const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw new Error('Uma das fotos não está em formato válido.');
+    const bytes = Utilities.base64Decode(match[1]);
+    if (bytes.length < 1000 || bytes.length > CONFIG.MAX_PHOTO_BYTES) {
+      throw new Error('Uma das fotos ficou grande demais. Tente novamente.');
+    }
+    // Assinatura JPEG: FF D8 FF. Em bytes com sinal do Apps Script: -1, -40, -1.
+    if (bytes[0] !== -1 || bytes[1] !== -40 || bytes[2] !== -1) {
+      throw new Error('Um dos arquivos enviados não é uma foto válida.');
+    }
+    total += bytes.length;
+    return { bytes: bytes };
+  });
+
+  if (total > CONFIG.MAX_TOTAL_BYTES) {
+    throw new Error('As fotos juntas ficaram grandes demais. Envie menos páginas por vez.');
+  }
+
+  return {
+    regional: regional,
+    school: school,
+    shift: shift,
+    senderName: senderName,
+    senderPhone: senderPhone,
+    photos: photos,
+  };
+}
+
+function enforceRateLimits_(deviceId) {
+  const cache = CacheService.getScriptCache();
+  const cleanDevice = String(deviceId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+
+  if (cleanDevice) {
+    const deviceKey = 'device:' + cleanDevice;
+    const deviceCount = Number(cache.get(deviceKey) || 0);
+    if (deviceCount >= 8) {
+      throw new Error('Muitos envios deste aparelho em pouco tempo. Aguarde um pouco e tente de novo.');
+    }
+    cache.put(deviceKey, String(deviceCount + 1), 3600);
+  }
+
+  const globalKey = 'global:' + Math.floor(Date.now() / 600000);
+  const globalCount = Number(cache.get(globalKey) || 0);
+  if (globalCount >= 120) {
+    throw new Error('O sistema está recebendo muitos envios agora. Aguarde alguns minutos.');
+  }
+  cache.put(globalKey, String(globalCount + 1), 660);
+}
+
+function getSheet_() {
+  const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(CONFIG.SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readRows_() {
+  const sheet = getSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const headers = values[0].map(String);
+  return values.slice(1).filter(function (row) { return row[0]; }).map(function (row) {
+    const object = {};
+    headers.forEach(function (header, index) { object[header] = row[index]; });
+    return object;
+  });
+}
+
+function parseFiles_(value) {
+  try {
+    const parsed = JSON.parse(String(value || '[]'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function makePrivate_(item) {
+  item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+}
+
+function cleanText_(value, maxLength) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, maxLength);
+}
+
+function safeError_(error) {
+  const message = String((error && error.message) || error || 'Erro inesperado.');
+  return message.slice(0, 300);
+}
+
+function json_(object) {
+  return ContentService
+    .createTextOutput(JSON.stringify(object))
+    .setMimeType(ContentService.MimeType.JSON);
+}

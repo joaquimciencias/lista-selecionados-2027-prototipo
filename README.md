@@ -1,45 +1,120 @@
-# Protótipo — Listas de Selecionados 2027
+# Listas de Selecionados 2027
 
-Protótipo não oficial para testar uma forma simples de organizar, por escola, as fotos das listas de selecionados dos Educadores Sociais Voluntários.
+Sistema simples para membros enviarem fotos das listas das escolas, o administrador conferir e somente as listas aprovadas ficarem disponíveis para consulta.
 
-> **Atenção:** este projeto usa dados fictícios e serve somente para teste. Não é um sistema oficial e não deve receber listas reais nesta versão.
+> Este projeto ainda deve ser testado antes de divulgar para o grupo. Ele não é um sistema oficial da seleção.
 
 ## Como funciona
 
-1. Quem fotografou a lista escolhe a regional, escreve o nome da escola, marca o turno e envia as fotos.
-2. A lista pode ter várias páginas: é possível enviar várias fotos de uma vez.
-3. O administrador confere as fotos e aprova, marca como duplicada ou recusa/pede uma foto melhor.
-4. Somente as listas aprovadas aparecem na consulta.
-5. Quem quer conferir procura a escola e abre as fotos aprovadas.
+1. A pessoa escolhe a regional, escreve a escola, marca o turno e envia uma ou várias fotos.
+2. A página diminui as fotos mantendo a leitura e remove dados escondidos, como localização.
+3. O backend público do Apps Script salva as fotos numa pasta **privada** do Google Drive do administrador.
+4. O envio fica registrado numa planilha privada de controle.
+5. O administrador abre a administração separada, que só a conta dele pode acessar.
+6. Ao aprovar, as fotos são movidas para a pasta de aprovadas e liberadas somente para visualização por link.
+7. Duplicadas e recusadas continuam privadas e podem ser movidas para a lixeira.
 
-Não é necessário transcrever nomes, números de inscrição, iniciais ou datas de nascimento. Cada escola pode usar o formato de lista que já usa, porque a conferência é feita visualmente na foto.
+Não é necessário transcrever nomes, números de inscrição, iniciais ou datas de nascimento. A conferência é feita visualmente na foto.
 
-Se chegarem duas versões da mesma lista, uma com qualidade baixa e outra com qualidade alta, o administrador aprova a melhor e marca a outra como duplicada.
+## Segurança
 
-Quem tem muita dificuldade digital pode mandar a foto no privado para o administrador ou para um ajudante, que faz o envio pelo sistema.
+- A página pública **não tem área de administração**.
+- O projeto público do Apps Script só sabe receber fotos e listar aprovadas.
+- Aprovar, recusar, apagar e ver nome/WhatsApp de quem enviou só existe no projeto separado de administração.
+- O projeto de administração deve ser publicado como **Somente eu**.
+- Quem envia foto não recebe acesso ao Google Drive do administrador.
+- Foto aguardando, duplicada ou recusada fica restrita.
+- Somente foto aprovada fica como “qualquer pessoa com o link pode ver”.
+- Ninguém recebe permissão de editor.
+- Há limites de quantidade e tamanho, conferência do formato da imagem, campo invisível contra robôs e limite de envios repetidos.
+- A conta Google do administrador deve ter senha forte e verificação em duas etapas.
 
-## Como testar no computador
+Os IDs de pasta e planilha que aparecem no código não são senhas. Eles apenas apontam para os arquivos; o acesso continua controlado pelas permissões do Google.
 
-Abra o arquivo `index.html` no navegador.
+## Estrutura já criada no Drive
 
-Também é possível publicar esta pasta com GitHub Pages para testar pelo celular:
+Na conta do administrador foi criada a pasta:
+
+- `Listas de Selecionados 2027 — Sistema`
+  - `01 — Recebidas (privado)`
+  - `02 — Aprovadas`
+  - `03 — Recusadas e duplicadas (privado)`
+  - `Controle — Listas de Selecionados 2027` (planilha)
+
+Não compartilhe essas pastas nem a planilha com o grupo.
+
+## Arquivos
+
+- `index.html`, `styles.css`, `app.js` — página pública de envio e consulta.
+- `config.js` — endereço do backend público depois da publicação.
+- `apps-script/publico/Code.gs` — recebe fotos e lista aprovadas.
+- `apps-script/publico/appsscript.json` — configuração do projeto público.
+- `apps-script/administrador/Code.gs` — administração privada.
+- `apps-script/administrador/Admin.html` — tela privada de conferência.
+- `apps-script/administrador/appsscript.json` — configuração do projeto de administração.
+
+## Publicação no Apps Script
+
+São **dois projetos separados**. Não junte os dois num projeto só.
+
+### 1. Projeto de administração
+
+1. Abra [script.google.com](https://script.google.com) com a conta Google do administrador.
+2. Crie um projeto chamado `Listas 2027 — Administração`.
+3. Apague o conteúdo padrão de `Code.gs` e cole o conteúdo de `apps-script/administrador/Code.gs`.
+4. Crie um arquivo HTML chamado exatamente `Admin` e cole o conteúdo de `apps-script/administrador/Admin.html`.
+5. Em **Configurações do projeto**, marque **Mostrar o arquivo de manifesto `appsscript.json` no editor**.
+6. Cole o conteúdo de `apps-script/administrador/appsscript.json` no manifesto.
+7. No editor, escolha a função `setup` e clique em **Executar**.
+8. Autorize o acesso ao Drive e às Planilhas quando o Google pedir.
+9. Clique em **Implantar → Nova implantação → Aplicativo da Web**.
+10. Configure:
+    - **Executar como:** Eu
+    - **Quem pode acessar:** Somente eu
+11. Implante e guarde o endereço da administração. Não divulgue esse endereço no grupo.
+
+### 2. Projeto público
+
+1. Crie outro projeto chamado `Listas 2027 — Público`.
+2. Cole `apps-script/publico/Code.gs` no `Code.gs` dele.
+3. Mostre o manifesto e cole `apps-script/publico/appsscript.json`.
+4. Clique em **Implantar → Nova implantação → Aplicativo da Web**.
+5. Configure:
+    - **Executar como:** Eu
+    - **Quem pode acessar:** Qualquer pessoa, mesmo sem login
+6. Autorize e copie o endereço que termina em `/exec`.
+7. Cole esse endereço em `config.js`, no campo `API_URL`.
+8. Envie a alteração para o GitHub.
+
+Nunca cole o endereço da administração em `config.js`.
+
+## Publicação da página
+
+Depois de preencher `config.js`, a página pode ser publicada com GitHub Pages:
 
 1. Abra o repositório no GitHub.
 2. Entre em **Settings → Pages**.
 3. Em **Build and deployment**, escolha **Deploy from a branch**.
 4. Selecione a branch `main` e a pasta `/ (root)`.
-5. Salve e aguarde o link do GitHub Pages aparecer.
+5. Salve e aguarde o link aparecer.
 
-## Limitações importantes deste protótipo
+Se o repositório estiver privado e o plano não permitir Pages privado, será preciso deixá-lo público para publicar a página. O código pode ficar público porque ele não contém senha nem acesso de administração.
 
-- Os dados ficam salvos somente no navegador de quem está testando (`localStorage`).
-- Envios feitos num celular não aparecem automaticamente no computador de outra pessoa.
-- A área do administrador não tem senha nesta versão de teste.
-- Não há banco de dados, armazenamento compartilhado de fotos nem controle real de acesso.
-- Para uso real com centenas de pessoas, será necessário um serviço com login do administrador, armazenamento das fotos, banco de dados, cópias de segurança e cuidados de privacidade com os dados presentes nas listas.
+## Teste obrigatório antes de divulgar
 
-## Arquivos
+1. Abra a página pública numa janela anônima, sem estar logado na conta do administrador.
+2. Envie uma foto fictícia de teste.
+3. Confira se ela **não** aparece na consulta.
+4. Abra a administração logado como administrador e confira se o envio apareceu.
+5. Tente abrir a administração numa janela anônima. Ela não pode abrir.
+6. Aprove o teste e confira se ele aparece na consulta pública.
+7. Marque outro teste como duplicado ou recusado e confira se ele some da consulta.
+8. Apague os testes pela administração.
+9. Confira no Drive se as pastas principais e a planilha continuam sem compartilhamento com o grupo.
 
-- `index.html` — estrutura das telas.
-- `styles.css` — aparência, botões grandes e adaptação para celular.
-- `app.js` — envio, consulta, galeria de fotos, aprovação do administrador e dados fictícios.
+## Limitações
+
+- O Apps Script e o Drive têm limites de uso do Google. Para o tamanho esperado do grupo, a compressão das fotos e a limpeza das duplicadas são importantes.
+- A foto aprovada pode ser baixada e repassada por quem tiver o link. Isso é esperado, porque a lista aprovada é para consulta do grupo.
+- O sistema não impede uma pessoa de enviar uma lista errada ou repetida; por isso existe a conferência do administrador.
+- Depois do processo de seleção, apague fotos recusadas, duplicadas e dados de contato que não forem mais necessários.

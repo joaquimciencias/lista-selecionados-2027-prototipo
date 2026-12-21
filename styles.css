@@ -190,3 +190,11 @@ footer { color: var(--muted); padding: 0 0 34px; text-align: center; }
   .tabs { grid-template-columns: 1fr; }
   .stats { grid-template-columns: 1fr; }
 }
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

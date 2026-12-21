@@ -1,0 +1,220 @@
+/**
+ * Administração PRIVADA — Listas de Selecionados 2027
+ *
+ * Este projeto do Apps Script deve ser publicado assim:
+ * - Executar como: Eu (o administrador)
+ * - Quem pode acessar: Somente eu
+ *
+ * Nunca publique este projeto como "qualquer pessoa".
+ * O backend público é outro projeto, sem funções de administração.
+ */
+const CONFIG = {
+  ROOT_FOLDER_ID: '1jQ7fgHKJcn8BfVihX8Kkg7MvofMords2',
+  RECEIVED_FOLDER_ID: '1alyAwymomByxMBu9yg7ypcoCEucNKQR3',
+  APPROVED_FOLDER_ID: '1UI0wniITBrVuvHfQus5PSiG1TezFe_JM',
+  REJECTED_FOLDER_ID: '1hHl23UYyWoh5RRWzjN2iosvDMg4h8tNk',
+  SPREADSHEET_ID: '1eU25jjCLbaYhEjhd6alsLz-fhyAiIKyjrutO7Kjfu2g',
+  SHEET_NAME: 'Envios',
+};
+
+const HEADERS = [
+  'id', 'criado_em', 'regional', 'escola', 'turno',
+  'remetente_nome', 'remetente_whatsapp', 'status',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao',
+];
+
+function doGet() {
+  return HtmlService
+    .createHtmlOutputFromFile('Admin')
+    .setTitle('Administração — Listas de Selecionados 2027')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * Rode esta função uma vez no editor do Apps Script.
+ * Ela confere as pastas, cria a aba de controle se faltar
+ * e garante que as pastas principais continuem privadas.
+ */
+function setup() {
+  const root = DriveApp.getFolderById(CONFIG.ROOT_FOLDER_ID);
+  const received = DriveApp.getFolderById(CONFIG.RECEIVED_FOLDER_ID);
+  const approved = DriveApp.getFolderById(CONFIG.APPROVED_FOLDER_ID);
+  const rejected = DriveApp.getFolderById(CONFIG.REJECTED_FOLDER_ID);
+  const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+
+  [root, received, approved, rejected].forEach(makePrivate_);
+  makePrivate_(DriveApp.getFileById(CONFIG.SPREADSHEET_ID));
+
+  let sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(CONFIG.SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.autoResizeColumns(1, HEADERS.length);
+  }
+
+  return {
+    ok: true,
+    root: root.getName(),
+    received: received.getName(),
+    approved: approved.getName(),
+    rejected: rejected.getName(),
+    spreadsheet: spreadsheet.getName(),
+    sheet: sheet.getName(),
+  };
+}
+
+function listSubmissions() {
+  return readRows_()
+    .filter(function (row) { return row.status !== 'deleted'; })
+    .sort(function (a, b) {
+      const order = { pending: 0, approved: 1, duplicate: 2, rejected: 3 };
+      const byStatus = (order[a.status] ?? 9) - (order[b.status] ?? 9);
+      if (byStatus !== 0) return byStatus;
+      return String(b.criado_em).localeCompare(String(a.criado_em));
+    })
+    .map(function (row) {
+      return {
+        id: row.id,
+        createdAt: row.criado_em,
+        regional: row.regional,
+        school: row.escola,
+        shift: row.turno,
+        senderName: row.remetente_nome,
+        senderPhone: row.remetente_whatsapp,
+        status: row.status,
+        reviewedAt: row.conferido_em,
+        note: row.observacao,
+        photos: parseFiles_(row.arquivos_json).map(function (file) {
+          return {
+            id: file.id,
+            name: file.name,
+            // Foto pendente continua privada: a administração recebe a imagem
+            // direto do Apps Script, sem liberar link público.
+            url: row.status === 'approved'
+              ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800'
+              : privatePhotoDataUrl_(file.id),
+            viewUrl: 'https://drive.google.com/file/d/' + encodeURIComponent(file.id) + '/view',
+          };
+        }),
+      };
+    });
+}
+
+function reviewSubmission(id, decision, note) {
+  const decisions = {
+    approved: CONFIG.APPROVED_FOLDER_ID,
+    duplicate: CONFIG.REJECTED_FOLDER_ID,
+    rejected: CONFIG.REJECTED_FOLDER_ID,
+    pending: CONFIG.RECEIVED_FOLDER_ID,
+  };
+  if (!decisions[decision]) throw new Error('Decisão inválida.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const found = findRow_(id);
+    const folder = DriveApp.getFolderById(found.row.pasta_id);
+    const destination = DriveApp.getFolderById(decisions[decision]);
+    folder.moveTo(destination);
+
+    const files = parseFiles_(found.row.arquivos_json);
+    if (decision === 'approved') {
+      folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      files.forEach(function (file) {
+        DriveApp.getFileById(file.id)
+          .setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      });
+    } else {
+      makePrivate_(folder);
+      files.forEach(function (file) { makePrivate_(DriveApp.getFileById(file.id)); });
+    }
+
+    const sheet = getSheet_();
+    sheet.getRange(found.rowNumber, 8).setValue(decision);
+    sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
+    sheet.getRange(found.rowNumber, 12).setValue(cleanText_(note, 300));
+    return { ok: true, id: id, status: decision };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteSubmission(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const found = findRow_(id);
+    const folder = DriveApp.getFolderById(found.row.pasta_id);
+    folder.setTrashed(true);
+
+    const sheet = getSheet_();
+    sheet.getRange(found.rowNumber, 6, 1, 3).setValues([['', '', 'deleted']]);
+    sheet.getRange(found.rowNumber, 11).setValue(new Date().toISOString());
+    sheet.getRange(found.rowNumber, 12).setValue('Fotos movidas para a lixeira pelo administrador.');
+    return { ok: true, id: id, status: 'deleted' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function privatePhotoDataUrl_(fileId) {
+  try {
+    const blob = DriveApp.getFileById(fileId).getBlob();
+    return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  } catch (_) {
+    return '';
+  }
+}
+
+function findRow_(id) {
+  const sheet = getSheet_();
+  const values = sheet.getDataRange().getValues();
+  for (let index = 1; index < values.length; index++) {
+    if (String(values[index][0]) === String(id)) {
+      const row = {};
+      HEADERS.forEach(function (header, column) { row[header] = values[index][column]; });
+      return { row: row, rowNumber: index + 1 };
+    }
+  }
+  throw new Error('Envio não encontrado.');
+}
+
+function readRows_() {
+  const sheet = getSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).filter(function (row) { return row[0]; }).map(function (row) {
+    const object = {};
+    HEADERS.forEach(function (header, index) { object[header] = row[index]; });
+    return object;
+  });
+}
+
+function getSheet_() {
+  const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+  if (!sheet) sheet = spreadsheet.insertSheet(CONFIG.SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function parseFiles_(value) {
+  try {
+    const parsed = JSON.parse(String(value || '[]'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function makePrivate_(item) {
+  item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+}
+
+function cleanText_(value, maxLength) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, maxLength);
+}

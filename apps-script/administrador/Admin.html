@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração — Listas de Selecionados 2027</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3f6f3; color: #17211b; }
+    header { background: #0e4d30; color: white; padding: 24px 18px; }
+    header h1 { margin: 0 0 8px; font-size: 28px; }
+    header p { margin: 0; line-height: 1.45; }
+    main { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    select, button { font: inherit; border-radius: 10px; padding: 12px 14px; }
+    select { border: 1px solid #9db3a5; background: white; }
+    button { border: 0; cursor: pointer; font-weight: 700; }
+    .refresh { background: #176b45; color: white; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat { background: white; border: 1px solid #d7e2da; border-radius: 14px; padding: 14px; }
+    .stat strong { display: block; font-size: 28px; color: #0e4d30; }
+    .card { background: white; border: 1px solid #d7e2da; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .status { display: inline-block; padding: 5px 9px; border-radius: 999px; background: #fff3bf; font-weight: 700; font-size: 14px; }
+    .status.approved { background: #d3f9d8; }
+    .status.duplicate, .status.rejected { background: #ffe3e3; }
+    h2 { margin: 10px 0 6px; }
+    .meta { color: #52645a; line-height: 1.5; }
+    .thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0; }
+    .thumbs img { width: 150px; height: 190px; object-fit: cover; border: 1px solid #ccd8d0; border-radius: 10px; background: #eef3ef; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .approve { background: #176b45; color: white; }
+    .duplicate { background: #f1c40f; color: #17211b; }
+    .reject { background: #c92a2a; color: white; }
+    .pending { background: #e7f5ff; color: #16425f; }
+    .delete { background: white; color: #a42318; border: 1px solid #e8a09a; }
+    .empty, .message { background: white; border-radius: 14px; padding: 18px; }
+    .gallery { position: fixed; inset: 0; background: rgba(0,0,0,.92); color: white; z-index: 10; display: flex; flex-direction: column; }
+    .gallery[hidden] { display: none; }
+    .gallery-head, .gallery-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; }
+    .gallery-stage { flex: 1; overflow: auto; display: grid; place-items: center; padding: 10px; }
+    .gallery-stage img { max-width: 100%; max-height: 100%; background: white; }
+    .gallery-stage img.zoomed { max-width: none; max-height: none; width: 1600px; }
+    @media (max-width: 650px) { .stats { grid-template-columns: 1fr; } .actions button { flex: 1 1 45%; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Administração das listas</h1>
+    <p>Área privada do administrador. Foto aguardando, duplicada ou recusada não aparece para o público.</p>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <label>
+        Mostrar
+        <select id="filter">
+          <option value="pending">Aguardando conferência</option>
+          <option value="all">Todos</option>
+          <option value="approved">Aprovados</option>
+          <option value="duplicate">Duplicados</option>
+          <option value="rejected">Recusados</option>
+        </select>
+      </label>
+      <button class="refresh" id="refresh" type="button">Atualizar</button>
+      <span id="message" role="status"></span>
+    </div>
+
+    <section class="stats" id="stats"></section>
+    <section id="list"><p class="message">Carregando envios…</p></section>
+  </main>
+
+  <div class="gallery" id="gallery" hidden>
+    <div class="gallery-head">
+      <strong id="gallery-title"></strong>
+      <span id="gallery-counter"></span>
+      <button id="gallery-close" type="button">Fechar</button>
+    </div>
+    <div class="gallery-stage"><img id="gallery-image" alt="Foto da lista"></div>
+    <div class="gallery-actions">
+      <button id="gallery-prev" type="button">Anterior</button>
+      <button id="gallery-zoom" type="button">Ampliar</button>
+      <button id="gallery-next" type="button">Próxima</button>
+    </div>
+  </div>
+
+  <script>
+    let submissions = [];
+    let galleryPhotos = [];
+    let galleryIndex = 0;
+
+    const labels = {
+      pending: 'Aguardando conferência',
+      approved: 'Aprovada',
+      duplicate: 'Duplicada',
+      rejected: 'Recusada / pedir foto melhor'
+    };
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, function (char) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[char];
+      });
+    }
+
+    function formatDate(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      return isNaN(date) ? String(value) : date.toLocaleString('pt-BR');
+    }
+
+    function load() {
+      document.getElementById('message').textContent = 'Carregando…';
+      google.script.run
+        .withSuccessHandler(function (result) {
+          submissions = result || [];
+          document.getElementById('message').textContent = '';
+          render();
+        })
+        .withFailureHandler(showError)
+        .listSubmissions();
+    }
+
+    function render() {
+      const filter = document.getElementById('filter').value;
+      const counts = { pending: 0, approved: 0, duplicate: 0, rejected: 0 };
+      submissions.forEach(function (item) { if (counts[item.status] !== undefined) counts[item.status]++; });
+      document.getElementById('stats').innerHTML =
+        '<div class="stat"><strong>' + counts.pending + '</strong>Aguardando</div>' +
+        '<div class="stat"><strong>' + counts.approved + '</strong>Aprovadas</div>' +
+        '<div class="stat"><strong>' + submissions.length + '</strong>Envios</div>';
+
+      const visible = submissions.filter(function (item) {
+        return filter === 'all' || item.status === filter;
+      });
+      document.getElementById('list').innerHTML = visible.length
+        ? visible.map(cardHtml).join('')
+        : '<p class="empty">Nenhum envio nesta situação.</p>';
+    }
+
+    function cardHtml(item) {
+      const sender = item.senderName || item.senderPhone
+        ? '<br>Enviado por: ' + escapeHtml(item.senderName || 'Não informado') +
+          (item.senderPhone ? ' · ' + escapeHtml(item.senderPhone) : '')
+        : '';
+      const thumbs = item.photos.map(function (photo, index) {
+        return '<img src="' + photo.url + '" alt="Foto ' + (index + 1) + ' da lista">';
+      }).join('');
+      return '<article class="card">' +
+        '<span class="status ' + item.status + '">' + labels[item.status] + '</span>' +
+        '<h2>' + escapeHtml(item.school) + '</h2>' +
+        '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) +
+        ' · ' + item.photos.length + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + sender + '</p>' +
+        '<div class="thumbs">' + thumbs + '</div>' +
+        '<div class="actions">' +
+          '<button class="pending" data-gallery="' + item.id + '">Ver fotos grandes</button>' +
+          '<button class="approve" data-review="approved" data-id="' + item.id + '">Aprovar e publicar</button>' +
+          '<button class="duplicate" data-review="duplicate" data-id="' + item.id + '">Marcar duplicada</button>' +
+          '<button class="reject" data-review="rejected" data-id="' + item.id + '">Recusar / foto melhor</button>' +
+          (item.status !== 'pending'
+            ? '<button class="pending" data-review="pending" data-id="' + item.id + '">Voltar para conferência</button>'
+            : '') +
+          '<button class="delete" data-delete="' + item.id + '">Mover para lixeira</button>' +
+        '</div></article>';
+    }
+
+    function review(id, decision) {
+      const texts = {
+        approved: 'Aprovar e publicar estas fotos para consulta?',
+        duplicate: 'Marcar como duplicada e tirar da consulta pública?',
+        rejected: 'Recusar este envio e tirar da consulta pública?',
+        pending: 'Voltar este envio para aguardando conferência?'
+      };
+      if (!confirm(texts[decision])) return;
+      document.getElementById('message').textContent = 'Salvando…';
+      google.script.run
+        .withSuccessHandler(function () {
+          document.getElementById('message').textContent = 'Salvo.';
+          load();
+        })
+        .withFailureHandler(showError)
+        .reviewSubmission(id, decision, '');
+    }
+
+    function remove(id) {
+      if (!confirm('Mover as fotos deste envio para a lixeira do Drive?')) return;
+      google.script.run
+        .withSuccessHandler(load)
+        .withFailureHandler(showError)
+        .deleteSubmission(id);
+    }
+
+    function showError(error) {
+      document.getElementById('message').textContent = 'Erro: ' + (error.message || error);
+    }
+
+    function openGallery(id) {
+      const item = submissions.find(function (entry) { return entry.id === id; });
+      if (!item) return;
+      galleryPhotos = item.photos;
+      galleryIndex = 0;
+      document.getElementById('gallery-title').textContent = item.school;
+      document.getElementById('gallery').hidden = false;
+      updateGallery();
+    }
+
+    function updateGallery() {
+      const image = document.getElementById('gallery-image');
+      image.src = galleryPhotos[galleryIndex].url;
+      image.classList.remove('zoomed');
+      document.getElementById('gallery-counter').textContent =
+        'Foto ' + (galleryIndex + 1) + ' de ' + galleryPhotos.length;
+      document.getElementById('gallery-zoom').textContent = 'Ampliar';
+    }
+
+    document.addEventListener('click', function (event) {
+      const reviewButton = event.target.closest('[data-review]');
+      if (reviewButton) review(reviewButton.dataset.id, reviewButton.dataset.review);
+      const deleteButton = event.target.closest('[data-delete]');
+      if (deleteButton) remove(deleteButton.dataset.delete);
+      const galleryButton = event.target.closest('[data-gallery]');
+      if (galleryButton) openGallery(galleryButton.dataset.gallery);
+    });
+
+    document.getElementById('filter').addEventListener('change', render);
+    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('gallery-close').addEventListener('click', function () {
+      document.getElementById('gallery').hidden = true;
+    });
+    document.getElementById('gallery-prev').addEventListener('click', function () {
+      galleryIndex = (galleryIndex - 1 + galleryPhotos.length) % galleryPhotos.length;
+      updateGallery();
+    });
+    document.getElementById('gallery-next').addEventListener('click', function () {
+      galleryIndex = (galleryIndex + 1) % galleryPhotos.length;
+      updateGallery();
+    });
+    document.getElementById('gallery-zoom').addEventListener('click', function (event) {
+      const image = document.getElementById('gallery-image');
+      image.classList.toggle('zoomed');
+      event.target.textContent = image.classList.contains('zoomed') ? 'Reduzir' : 'Ampliar';
+    });
+
+    load();
+  </script>
+</body>
+</html>

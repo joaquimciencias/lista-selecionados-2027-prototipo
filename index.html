@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="prototype-banner" role="note">
-    PROTÓTIPO — dados fictícios, não é oficial
+  <div class="prototype-banner" id="system-banner" role="note">
+    PROTÓTIPO — ainda não conectado ao envio real
   </div>
 
   <header class="hero">
@@ -20,7 +20,6 @@
   <nav class="tabs" aria-label="Áreas do protótipo">
     <button type="button" class="tab active" data-view="send">Enviar fotos</button>
     <button type="button" class="tab" data-view="consult">Consultar escolas</button>
-    <button type="button" class="tab" data-view="admin">Administrador</button>
   </nav>
 
   <main>
@@ -36,6 +35,10 @@
       </div>
 
       <form id="submission-form">
+        <label class="honeypot" aria-hidden="true">
+          Não preencha este campo
+          <input id="website" type="text" tabindex="-1" autocomplete="off">
+        </label>
         <label>
           Regional
           <select id="regional" required>
@@ -131,16 +134,6 @@
       <div id="consult-list" class="cards"></div>
     </section>
 
-    <section id="view-admin" class="view" aria-labelledby="admin-title">
-      <h2 id="admin-title">Administrador</h2>
-      <p class="warning">Área de teste do protótipo, sem senha. Num sistema real, esta área precisa de login.</p>
-      <div id="admin-stats" class="stats"></div>
-      <h3>Aguardando conferência</h3>
-      <div id="pending-list" class="cards"></div>
-      <h3>Já conferidos</h3>
-      <div id="reviewed-list" class="cards"></div>
-      <button id="reset-demo" class="danger-button" type="button">Restaurar dados fictícios de teste</button>
-    </section>
   </main>
 
   <div id="gallery" class="gallery" hidden role="dialog" aria-modal="true" aria-label="Fotos da lista">
@@ -162,9 +155,10 @@
   </div>
 
   <footer>
-    <p>Protótipo para teste. Os dados ficam salvos somente neste navegador.</p>
+    <p>As fotos enviadas ficam privadas até o administrador aprovar. Só listas aprovadas aparecem na consulta.</p>
   </footer>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

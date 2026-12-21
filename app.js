@@ -1,6 +1,8 @@
-const STORAGE_KEY = "listas-selecionados-2027-prototipo-v1";
+const API_URL = String(window.LISTAS_CONFIG?.API_URL || "").trim();
+const startedAt = Date.now();
 let selectedShift = "Matutino";
 let selectedPhotos = [];
+let approvedSubmissions = [];
 let galleryPhotos = [];
 let galleryIndex = 0;
 
@@ -11,6 +13,14 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+function normalize(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }
 
 function fictionalListPhoto(school, page, format, lines) {
@@ -30,158 +40,54 @@ function fictionalListPhoto(school, page, format, lines) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function seedData() {
-  const now = new Date().toISOString();
+function demoSubmissions() {
   return [
     {
       id: "demo-girassol",
       regional: "Planaltina",
       school: "Escola Fictícia Girassol",
       shift: "Matutino",
-      senderName: "Pessoa fictícia",
-      senderPhone: "",
-      status: "approved",
-      createdAt: now,
-      reviewedAt: now,
-      photos: [1, 2, 3].map((page) =>
-        fictionalListPhoto("Escola Fictícia Girassol", page, "Iniciais + data de nascimento", [
+      createdAt: new Date().toISOString(),
+      photos: [1, 2, 3].map((page) => ({
+        url: fictionalListPhoto("Escola Fictícia Girassol", page, "Iniciais + data de nascimento", [
           "J. F. L. – 10/05/2000",
           "M. A. S. – 22/08/1998",
           "R. C. P. – 03/01/2001",
           "A. B. N. – 17/11/1999",
-          "P. H. M. – 29/06/2002",
-        ])
-      ),
+        ]),
+      })),
     },
     {
       id: "demo-rio-claro",
       regional: "Sobradinho",
       school: "Escola Fictícia Rio Claro",
       shift: "Vespertino",
-      senderName: "Pessoa fictícia",
-      senderPhone: "",
-      status: "approved",
-      createdAt: now,
-      reviewedAt: now,
-      photos: [1, 2, 3, 4].map((page) =>
-        fictionalListPhoto("Escola Fictícia Rio Claro", page, "Número + data + turno", [
+      createdAt: new Date().toISOString(),
+      photos: [1, 2, 3, 4].map((page) => ({
+        url: fictionalListPhoto("Escola Fictícia Rio Claro", page, "Número + data + turno", [
           "2027000101 – 10/05/2000 – Vespertino",
           "2027000102 – 22/08/1998 – Vespertino",
           "2027000103 – 03/01/2001 – Vespertino",
           "2027000104 – 17/11/1999 – Vespertino",
-        ])
-      ),
-    },
-    {
-      id: "demo-horizonte",
-      regional: "Ceilândia",
-      school: "Escola Fictícia Horizonte",
-      shift: "Matutino e vespertino",
-      senderName: "Pessoa fictícia",
-      senderPhone: "",
-      status: "approved",
-      createdAt: now,
-      reviewedAt: now,
-      photos: [1, 2, 3].map((page) =>
-        fictionalListPhoto("Escola Fictícia Horizonte", page, "Nome completo + data + turno", [
-          "Maria Exemplo Santos – 10/05/2000 – Matutino",
-          "João Exemplo Lima – 22/08/1998 – Vespertino",
-          "Ana Exemplo Rocha – 03/01/2001 – Matutino",
-          "Pedro Exemplo Alves – 17/11/1999 – Vespertino",
-        ])
-      ),
-    },
-    {
-      id: "demo-aguardando",
-      regional: "Planaltina",
-      school: "Escola Fictícia Aguardando Conferência",
-      shift: "Matutino",
-      senderName: "Ajudante fictício",
-      senderPhone: "",
-      status: "pending",
-      createdAt: now,
-      reviewedAt: null,
-      photos: [1, 2].map((page) =>
-        fictionalListPhoto("Escola Fictícia Aguardando", page, "Lista para aprovar no teste", [
-          "Nome Fictício Um – Matutino",
-          "Nome Fictício Dois – Matutino",
-          "Nome Fictício Três – Matutino",
-        ])
-      ),
+        ]),
+      })),
     },
   ];
 }
 
-function loadSubmissions() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (Array.isArray(saved) && saved.length) return saved;
-  } catch (_) {
-    // Se o navegador bloquear ou corromper o teste, volta aos dados fictícios.
-  }
-  const seeded = seedData();
-  saveSubmissions(seeded);
-  return seeded;
-}
-
-function saveSubmissions(submissions) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(submissions));
-}
-
-let submissions = loadSubmissions();
-
-function normalize(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
-function formatDate(value) {
-  if (!value) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
-function statusLabel(status) {
-  return {
-    pending: "Aguardando conferência",
-    approved: "Aprovada",
-    duplicate: "Duplicada",
-    rejected: "Recusada / pedir foto melhor",
-  }[status] || status;
-}
-
-function cardHtml(item, admin = false) {
+function cardHtml(item) {
   const thumbs = item.photos
-    .map((photo, index) => `<img src="${photo}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}">`)
+    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" loading="lazy">`)
     .join("");
-  const adminActions = admin && item.status === "pending"
-    ? `<div class="card-actions">
-        <button class="approve" data-action="approved" data-id="${item.id}">Aprovar e publicar</button>
-        <button class="duplicate" data-action="duplicate" data-id="${item.id}">Marcar duplicada</button>
-        <button class="reject" data-action="rejected" data-id="${item.id}">Recusar / pedir foto melhor</button>
-      </div>`
-    : "";
-  const sender = admin && (item.senderName || item.senderPhone)
-    ? `<p class="meta">Enviado por: ${escapeHtml(item.senderName || "Não informado")}${item.senderPhone ? ` · ${escapeHtml(item.senderPhone)}` : ""}</p>`
-    : "";
-
   return `
     <article class="card">
-      <span class="status">${statusLabel(item.status)}</span>
+      <span class="status">Aprovada</span>
       <h3>${escapeHtml(item.school)}</h3>
-      <p class="meta">${escapeHtml(item.regional)} · ${escapeHtml(item.shift)} · ${item.photos.length} foto(s)<br>
-      Enviado em ${formatDate(item.createdAt)}${item.reviewedAt ? `<br>Conferido em ${formatDate(item.reviewedAt)}` : ""}</p>
-      ${sender}
+      <p class="meta">${escapeHtml(item.regional)} · ${escapeHtml(item.shift)} · ${item.photos.length} foto(s)</p>
       <div class="thumb-row">${thumbs}</div>
       <div class="card-actions">
-        <button class="secondary-button" data-gallery="${item.id}">Ver fotos da lista</button>
+        <button class="secondary-button" data-gallery="${escapeHtml(item.id)}">Ver fotos da lista</button>
       </div>
-      ${adminActions}
     </article>`;
 }
 
@@ -189,64 +95,56 @@ function renderConsult() {
   const query = normalize(document.querySelector("#search").value);
   const regional = document.querySelector("#filter-regional").value;
   const shift = document.querySelector("#filter-shift").value;
-  const visible = submissions.filter((item) =>
-    item.status === "approved" &&
+  const visible = approvedSubmissions.filter((item) =>
     (!query || normalize(item.school).includes(query)) &&
     (!regional || item.regional === regional) &&
     (!shift || item.shift === shift)
   );
-
   document.querySelector("#consult-list").innerHTML = visible.length
-    ? visible.map((item) => cardHtml(item)).join("")
+    ? visible.map(cardHtml).join("")
     : "<p>Nenhuma escola aprovada encontrada com esses filtros.</p>";
-}
-
-function renderAdmin() {
-  const pending = submissions.filter((item) => item.status === "pending");
-  const approved = submissions.filter((item) => item.status === "approved");
-  const reviewed = submissions.filter((item) => item.status !== "pending");
-
-  document.querySelector("#admin-stats").innerHTML = `
-    <div class="stat"><strong>${pending.length}</strong>Aguardando</div>
-    <div class="stat"><strong>${approved.length}</strong>Aprovadas</div>
-    <div class="stat"><strong>${submissions.length}</strong>Envios no teste</div>`;
-
-  document.querySelector("#pending-list").innerHTML = pending.length
-    ? pending.map((item) => cardHtml(item, true)).join("")
-    : "<p>Nada aguardando conferência.</p>";
-
-  document.querySelector("#reviewed-list").innerHTML = reviewed.length
-    ? reviewed.map((item) => cardHtml(item, true)).join("")
-    : "<p>Nenhum envio conferido ainda.</p>";
-}
-
-function renderAll() {
-  renderConsult();
-  renderAdmin();
   updateDuplicateWarning();
 }
 
 function updateDuplicateWarning() {
   const school = normalize(document.querySelector("#school").value);
   const warning = document.querySelector("#duplicate-warning");
-  if (!school) {
-    warning.hidden = true;
-    return;
-  }
-  const existing = submissions.find((item) =>
-    normalize(item.school) === school &&
-    item.shift === selectedShift &&
-    ["pending", "approved"].includes(item.status)
+  const existing = school && approvedSubmissions.find((item) =>
+    normalize(item.school) === school && item.shift === selectedShift
   );
   warning.hidden = !existing;
   if (existing) {
-    warning.textContent = `Atenção: já existe um envio ${existing.status === "approved" ? "aprovado" : "aguardando conferência"} para esta escola e turno. Envie de novo somente se as fotos estiverem melhores ou mais completas.`;
+    warning.textContent = "Atenção: já existe uma lista aprovada para esta escola e turno. Envie de novo somente se suas fotos estiverem melhores ou mais completas.";
   }
 }
 
+async function loadApproved() {
+  const banner = document.querySelector("#system-banner");
+  if (!API_URL) {
+    banner.textContent = "PROTÓTIPO — dados fictícios, envio real ainda não conectado";
+    approvedSubmissions = demoSubmissions();
+    renderConsult();
+    return;
+  }
+
+  banner.textContent = "Envio privado para conferência · só listas aprovadas aparecem na consulta";
+  document.querySelector("#consult-list").innerHTML = "<p>Carregando escolas aprovadas…</p>";
+  try {
+    const response = await fetch(`${API_URL}?action=approved`, { method: "GET" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui carregar as escolas.");
+    approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
+  } catch (error) {
+    approvedSubmissions = [];
+    document.querySelector("#consult-list").innerHTML =
+      `<p>Não consegui carregar a consulta agora. ${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  renderConsult();
+}
+
 function renderPhotoPreview() {
-  const preview = document.querySelector("#photo-preview");
-  preview.innerHTML = selectedPhotos.map((photo, index) => `
+  document.querySelector("#photo-preview").innerHTML = selectedPhotos.map((photo, index) => `
     <div class="preview-item">
       <img src="${photo}" alt="Prévia da foto ${index + 1}">
       <button type="button" data-remove-photo="${index}">Tirar esta foto</button>
@@ -261,13 +159,17 @@ function resizeImage(file) {
       const image = new Image();
       image.onerror = reject;
       image.onload = () => {
-        const maxSide = 1600;
+        const maxSide = 1800;
         const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(image.width * scale);
         canvas.height = Math.round(image.height * scale);
-        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.84));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        // Recriar a imagem também remove localização e outros dados escondidos da foto.
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
       };
       image.src = reader.result;
     };
@@ -275,8 +177,31 @@ function resizeImage(file) {
   });
 }
 
+function deviceId() {
+  const key = "listas-selecionados-device-id";
+  let value = localStorage.getItem(key);
+  if (!value) {
+    value = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    localStorage.setItem(key, value);
+  }
+  return value;
+}
+
+async function submitToBackend(payload) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) {
+    throw new Error(result.error || "O envio não foi aceito.");
+  }
+  return result;
+}
+
 function openGallery(id) {
-  const item = submissions.find((entry) => entry.id === id);
+  const item = approvedSubmissions.find((entry) => String(entry.id) === String(id));
   if (!item) return;
   galleryPhotos = item.photos;
   galleryIndex = 0;
@@ -287,7 +212,7 @@ function openGallery(id) {
 
 function updateGallery() {
   const image = document.querySelector("#gallery-image");
-  image.src = galleryPhotos[galleryIndex];
+  image.src = galleryPhotos[galleryIndex].url;
   image.classList.remove("zoomed");
   document.querySelector("#gallery-counter").textContent =
     `Foto ${galleryIndex + 1} de ${galleryPhotos.length}`;
@@ -315,9 +240,10 @@ document.querySelector("#school").addEventListener("input", updateDuplicateWarni
 
 document.querySelector("#photos").addEventListener("change", async (event) => {
   const feedback = document.querySelector("#send-feedback");
-  feedback.textContent = "Preparando as fotos...";
+  feedback.textContent = "Preparando as fotos…";
   try {
-    const resized = await Promise.all([...event.target.files].map(resizeImage));
+    const files = [...event.target.files].slice(0, 10 - selectedPhotos.length);
+    const resized = await Promise.all(files.map(resizeImage));
     selectedPhotos.push(...resized);
     renderPhotoPreview();
     feedback.textContent = selectedPhotos.length
@@ -336,40 +262,44 @@ document.querySelector("#photo-preview").addEventListener("click", (event) => {
   renderPhotoPreview();
 });
 
-document.querySelector("#submission-form").addEventListener("submit", (event) => {
+document.querySelector("#submission-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const feedback = document.querySelector("#send-feedback");
+  const button = event.target.querySelector("button[type=submit]");
+
   if (!selectedPhotos.length) {
     feedback.textContent = "Escolha pelo menos uma foto da lista antes de enviar.";
     return;
   }
-
-  submissions.unshift({
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-    regional: document.querySelector("#regional").value,
-    school: document.querySelector("#school").value.trim(),
-    shift: selectedShift,
-    senderName: document.querySelector("#sender-name").value.trim(),
-    senderPhone: document.querySelector("#sender-phone").value.trim(),
-    status: "pending",
-    createdAt: new Date().toISOString(),
-    reviewedAt: null,
-    photos: [...selectedPhotos],
-  });
-
-  try {
-    saveSubmissions(submissions);
-  } catch (_) {
-    submissions.shift();
-    feedback.textContent = "As fotos ficaram grandes demais para este teste no navegador. Envie menos páginas por vez ou fotos menores.";
+  if (!API_URL) {
+    feedback.textContent = "O envio real ainda não foi conectado. Esta é só a tela de teste.";
     return;
   }
 
-  selectedPhotos = [];
-  event.target.reset();
-  renderPhotoPreview();
-  renderAll();
-  feedback.textContent = "Fotos enviadas para conferência. Elas só aparecem na consulta depois que o administrador aprovar.";
+  button.disabled = true;
+  feedback.textContent = "Enviando fotos para conferência…";
+  try {
+    const result = await submitToBackend({
+      action: "submit",
+      regional: document.querySelector("#regional").value,
+      school: document.querySelector("#school").value.trim(),
+      shift: selectedShift,
+      senderName: document.querySelector("#sender-name").value.trim(),
+      senderPhone: document.querySelector("#sender-phone").value.trim(),
+      website: document.querySelector("#website").value,
+      elapsedMs: Date.now() - startedAt,
+      deviceId: deviceId(),
+      photos: selectedPhotos.map((dataUrl) => ({ dataUrl })),
+    });
+    selectedPhotos = [];
+    event.target.reset();
+    renderPhotoPreview();
+    feedback.textContent = result.message || "Fotos enviadas para conferência.";
+  } catch (error) {
+    feedback.textContent = `Não consegui enviar: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 ["#search", "#filter-regional", "#filter-shift"].forEach((selector) => {
@@ -380,15 +310,6 @@ document.querySelector("#submission-form").addEventListener("submit", (event) =>
 document.addEventListener("click", (event) => {
   const galleryButton = event.target.closest("[data-gallery]");
   if (galleryButton) openGallery(galleryButton.dataset.gallery);
-
-  const actionButton = event.target.closest("[data-action]");
-  if (!actionButton) return;
-  const item = submissions.find((entry) => entry.id === actionButton.dataset.id);
-  if (!item) return;
-  item.status = actionButton.dataset.action;
-  item.reviewedAt = new Date().toISOString();
-  saveSubmissions(submissions);
-  renderAll();
 });
 
 document.querySelector("#gallery-close").addEventListener("click", () => {
@@ -408,10 +329,4 @@ document.querySelector("#gallery-zoom").addEventListener("click", (event) => {
   event.target.textContent = image.classList.contains("zoomed") ? "Reduzir" : "Ampliar";
 });
 
-document.querySelector("#reset-demo").addEventListener("click", () => {
-  submissions = seedData();
-  saveSubmissions(submissions);
-  renderAll();
-});
-
-renderAll();
+loadApproved();
