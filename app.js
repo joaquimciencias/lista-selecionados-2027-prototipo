@@ -1,6 +1,6 @@
 const API_URL = String(window.LISTAS_CONFIG?.API_URL || "").trim();
 const startedAt = Date.now();
-let selectedShift = "Matutino";
+let selectedShift = "";
 let selectedPhotos = [];
 let approvedSubmissions = [];
 let galleryPhotos = [];
@@ -323,8 +323,14 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
   const feedback = document.querySelector("#send-feedback");
   const button = event.target.querySelector("button[type=submit]");
 
+  if (!selectedShift) {
+    feedback.textContent = "Toque no turno da lista: Matutino, Vespertino, Os dois ou Não sei.";
+    document.querySelector("#shift-options").scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   if (!selectedPhotos.length) {
     feedback.textContent = "Escolha pelo menos uma foto da lista antes de enviar.";
+    document.querySelector("#drop-zone").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
   if (!API_URL) {
@@ -359,6 +365,8 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
       photos: selectedPhotos.map((dataUrl) => ({ dataUrl })),
     }, updateProgress);
     selectedPhotos = [];
+    selectedShift = "";
+    document.querySelectorAll(".shift").forEach((item) => item.classList.remove("selected"));
     event.target.reset();
     renderPhotoPreview();
     feedback.textContent = result.message || "Fotos enviadas para conferência.";
