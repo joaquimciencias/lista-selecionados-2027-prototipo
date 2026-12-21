@@ -311,7 +311,7 @@ function closeGallery() {
 
 function updateGallery() {
   const image = document.querySelector("#gallery-image");
-  image.src = galleryPhotos[galleryIndex].url;
+  image.src = galleryPhotos[galleryIndex].fullUrl || galleryPhotos[galleryIndex].url;
   image.classList.remove("zoomed");
   document.querySelector("#gallery-counter").textContent =
     `Foto ${galleryIndex + 1} de ${galleryPhotos.length}`;

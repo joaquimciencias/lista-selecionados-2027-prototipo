@@ -102,8 +102,16 @@ function doPost(e) {
 }
 
 function listApproved_() {
+  // Cache de 2 minutos: com 600 pessoas consultando ao mesmo tempo, a
+  // planilha é lida uma vez e o resultado é reaproveitado, em vez de
+  // 600 leituras seguidas travarem o Apps Script.
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('approved-v1');
+  if (cached) {
+    try { return JSON.parse(cached); } catch (_) {}
+  }
   const rows = readRows_();
-  return rows
+  const result = rows
     .filter(function (row) { return row.status === 'approved'; })
     .sort(function (a, b) { return String(b.criado_em).localeCompare(String(a.criado_em)); })
     .map(function (row) {
@@ -117,12 +125,15 @@ function listApproved_() {
           return {
             id: file.id,
             name: file.name,
-            url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800',
+            url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w900',
+            fullUrl: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w1800',
             viewUrl: 'https://drive.google.com/file/d/' + encodeURIComponent(file.id) + '/view',
           };
         }),
       };
     });
+  try { cache.put('approved-v1', JSON.stringify(result), 120); } catch (_) {}
+  return result;
 }
 
 function validateSubmission_(payload) {
