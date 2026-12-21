@@ -380,3 +380,8 @@ h2 { font-size: 1.55rem; }
 @media (max-width: 620px) {
   #consult-list .card h3 { font-size: 1.38rem; }
 }
+
+.consult-status {
+  background: #fff8dc; border: 1px solid #ecd27a; border-radius: 12px;
+  padding: 10px 14px; font-weight: 700; color: #5c4a00; margin: 14px 0 0;
+}

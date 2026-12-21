@@ -33,7 +33,10 @@ function doGet(e) {
   try {
     const action = String((e && e.parameter && e.parameter.action) || 'approved');
     if (action === 'health') return json_({ ok: true, service: 'listas-selecionados-publico' });
-    if (action === 'approved') return json_({ ok: true, submissions: listApproved_() });
+    if (action === 'approved') {
+      const data = listApproved_();
+      return json_({ ok: true, submissions: data.submissions, pendingCount: data.pendingCount });
+    }
     return json_({ ok: false, error: 'Ação não reconhecida.' });
   } catch (error) {
     return json_({ ok: false, error: safeError_(error) });
@@ -112,7 +115,7 @@ function listApproved_() {
     try { return JSON.parse(cached); } catch (_) {}
   }
   const rows = readRows_();
-  const result = rows
+  const submissions = rows
     .filter(function (row) { return row.status === 'approved'; })
     .sort(function (a, b) { return String(b.criado_em).localeCompare(String(a.criado_em)); })
     .map(function (row) {
@@ -133,6 +136,12 @@ function listApproved_() {
         }),
       };
     });
+  const result = {
+    submissions: submissions,
+    // Só a quantidade, sem nome nem foto: a consulta avisa que ainda
+    // há escolas aguardando conferência do administrador.
+    pendingCount: rows.filter(function (row) { return row.status === 'pending'; }).length,
+  };
   try { cache.put(cacheKey, JSON.stringify(result), 600); } catch (_) {}
   return result;
 }

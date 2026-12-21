@@ -138,6 +138,12 @@ async function loadApproved() {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui carregar as escolas.");
     approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
+    const pending = Number(result.pendingCount || 0);
+    const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    document.querySelector("#consult-status").textContent = pending > 0
+      ? "✓ " + pending + (pending === 1 ? " escola aguardando" : " escolas aguardando") +
+        " conferência. Novas listas aparecem aqui depois da aprovação do administrador. Atualizado às " + time + "."
+      : "✓ Todas as listas enviadas já foram conferidas. Atualizado às " + time + ".";
   } catch (error) {
     approvedSubmissions = [];
     document.querySelector("#consult-list").innerHTML =
@@ -514,3 +520,11 @@ document.querySelector("#gallery-zoom").addEventListener("click", (event) => {
 });
 
 loadApproved();
+// Com a consulta aberta, confere novidades a cada minuto, sem a pessoa
+// precisar atualizar a página.
+setInterval(() => {
+  if (document.visibilityState === "visible" &&
+      document.querySelector("#view-consult").classList.contains("active")) {
+    loadApproved();
+  }
+}, 60000);
