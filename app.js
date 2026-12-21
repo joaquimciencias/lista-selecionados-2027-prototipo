@@ -5,6 +5,7 @@ let selectedPhotos = [];
 let approvedSubmissions = [];
 let galleryPhotos = [];
 let galleryIndex = 0;
+let galleryHistoryPushed = false;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -77,7 +78,7 @@ function demoSubmissions() {
 
 function cardHtml(item) {
   const thumbs = item.photos
-    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" loading="lazy">`)
+    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" title="Toque para abrir esta foto" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="${index}">`)
     .join("");
   return `
     <article class="card">
@@ -285,14 +286,24 @@ async function submitToBackend(payload, onProgress) {
   }
 }
 
-function openGallery(id) {
+function openGallery(id, index) {
   const item = approvedSubmissions.find((entry) => String(entry.id) === String(id));
   if (!item) return;
   galleryPhotos = item.photos;
-  galleryIndex = 0;
+  galleryIndex = Math.min(Math.max(Number(index) || 0, 0), galleryPhotos.length - 1);
   document.querySelector("#gallery-title").textContent = item.school;
   document.querySelector("#gallery").hidden = false;
   updateGallery();
+  // Registra a abertura no histórico: o botão voltar do celular/navegador
+  // fecha a foto ampliada e volta para a consulta, sem sair da página.
+  if (!galleryHistoryPushed) {
+    history.pushState({ galleryOpen: true }, "", "#foto");
+    galleryHistoryPushed = true;
+  }
+}
+
+function closeGallery() {
+  document.querySelector("#gallery").hidden = true;
 }
 
 function updateGallery() {
@@ -455,11 +466,27 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
 
 document.addEventListener("click", (event) => {
   const galleryButton = event.target.closest("[data-gallery]");
-  if (galleryButton) openGallery(galleryButton.dataset.gallery);
+  if (galleryButton) openGallery(galleryButton.dataset.gallery, galleryButton.dataset.galleryIndex);
 });
 
 document.querySelector("#gallery-close").addEventListener("click", () => {
-  document.querySelector("#gallery").hidden = true;
+  if (galleryHistoryPushed) history.back();
+  else closeGallery();
+});
+
+window.addEventListener("popstate", () => {
+  if (galleryHistoryPushed) {
+    galleryHistoryPushed = false;
+    closeGallery();
+  }
+});
+
+// Tocar na foto ampliada alterna ampliar/reduzir.
+document.querySelector("#gallery-image").addEventListener("click", () => {
+  const image = document.querySelector("#gallery-image");
+  image.classList.toggle("zoomed");
+  document.querySelector("#gallery-zoom").textContent =
+    image.classList.contains("zoomed") ? "Reduzir" : "Ampliar";
 });
 document.querySelector("#gallery-prev").addEventListener("click", () => {
   galleryIndex = (galleryIndex - 1 + galleryPhotos.length) % galleryPhotos.length;
