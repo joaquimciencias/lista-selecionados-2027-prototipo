@@ -89,6 +89,17 @@ function listSubmissions() {
         reviewedAt: row.conferido_em,
         note: row.observacao,
         photoCount: parseFiles_(row.arquivos_json).length,
+        // Miniaturas pequenas para ele ver as fotos já no cartão, sem
+        // carregar a foto inteira de todos os envios de uma vez.
+        photos: parseFiles_(row.arquivos_json).map(function (file) {
+          return {
+            id: file.id,
+            name: file.name,
+            thumb: row.status === 'approved'
+              ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(file.id) + '&sz=w500'
+              : privateThumbnailDataUrl_(file.id),
+          };
+        }),
       };
     });
 }
@@ -233,6 +244,18 @@ function deleteSubmission(id) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function privateThumbnailDataUrl_(fileId) {
+  try {
+    const thumb = DriveApp.getFileById(fileId).getThumbnail();
+    if (thumb) {
+      return 'data:' + thumb.getContentType() + ';base64,' + Utilities.base64Encode(thumb.getBytes());
+    }
+  } catch (_) {
+    // Sem miniatura, o cartão mostra o espaço e o botão Ver fotos continua.
+  }
+  return '';
 }
 
 function privatePhotoDataUrl_(fileId) {

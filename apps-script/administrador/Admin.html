@@ -28,6 +28,8 @@
     .status.duplicate, .status.rejected { background: #ffe3e3; }
     h2 { margin: 10px 0 6px; }
     .meta { color: #52645a; line-height: 1.5; margin: 0 0 12px; }
+    .thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0 10px; }
+    .thumbs img { width: 190px; height: 240px; object-fit: cover; border: 1px solid #ccd8d0; border-radius: 10px; background: #eef3ef; cursor: pointer; }
     .edit-box { background: #f7faf7; border: 2px solid #b9d8c4; border-radius: 12px; padding: 14px; margin: 12px 0; }
     .edit-box h3 { margin: 0 0 4px; color: #0e4d30; font-size: 18px; }
     .edit-box p { margin: 0 0 12px; color: #52645a; }
@@ -62,7 +64,7 @@
   <header>
     <h1>Administração das listas</h1>
     <p>Área privada do administrador. Só envio aprovado aparece na consulta pública. Corrigir nome, regional ou turno aqui atualiza a consulta pública na hora.</p>
-    <span class="version">Administração v2 · 21/12/2026</span>
+    <span class="version">Administração v2.1 · 21/12/2026</span>
   </header>
 
   <main>
@@ -203,6 +205,11 @@
         '<h2>' + escapeHtml(item.school) + '</h2>' +
         '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) +
         ' · ' + item.photoCount + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + sender + '</p>' +
+        '<div class="thumbs">' + (item.photos || []).map(function (photo, index) {
+          return photo.thumb
+            ? '<img src="' + photo.thumb + '" alt="Foto ' + (index + 1) + ' da lista" title="Clique para ver grande" data-gallery="' + item.id + '">'
+            : '';
+        }).join('') + '</div>' +
         '<div class="edit-box">' +
           '<h3>Editar nome da escola, regional ou turno</h3>' +
           '<p>Se a pessoa escreveu errado, corrija aqui. Ao salvar, a consulta pública passa a mostrar o nome corrigido.</p>' +
