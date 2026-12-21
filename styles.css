@@ -339,3 +339,11 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
   .consult-filters .search-box input { min-height: 52px; font-size: 1.08rem; }
   .consult-filters label:not(.search-box), .consult-filters .clear-filters { display: none; }
 }
+
+/* Fonte simples, acolhedora e fácil de ler. */
+:root, body, button, input, select {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+body { letter-spacing: .01em; }
+h1, h2, h3, .tab strong, .step-heading strong { font-weight: 750; letter-spacing: -.01em; }
+p, .meta, .intro { line-height: 1.55; }
