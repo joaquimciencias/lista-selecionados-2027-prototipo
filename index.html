@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
-  <link rel="stylesheet" href="styles.css?v=20261221-1740">
+  <link rel="stylesheet" href="styles.css?v=20261221-1803">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -115,17 +115,23 @@
     </section>
 
     <section id="view-consult" class="view" aria-labelledby="consult-title">
-      <h2 id="consult-title">Consultar escolas</h2>
-      <p class="intro consult-intro">É simples: <strong>1)</strong> digite o nome da escola, <strong>2)</strong> ache a escola na lista, <strong>3)</strong> toque numa foto para ver grande e conferir seu nome.</p>
+      <div class="consult-head">
+        <div>
+          <h2 id="consult-title">Escolas com lista aprovada</h2>
+          <p class="consult-subtitle">Toque numa foto para ver a lista grande e conferir seu nome</p>
+        </div>
+        <span class="consult-pill">Consulta</span>
+      </div>
+      <p class="intro consult-intro">É simples: <strong>1)</strong> digite o nome da escola na barra de busca, <strong>2)</strong> ache a escola nos cartões abaixo, <strong>3)</strong> toque numa foto para ver grande. Se não achar, a lista pode ainda não ter sido enviada ou aprovada.</p>
       <div class="filters consult-filters">
         <label class="search-box">
-          Nome da escola
-          <input id="search" type="search" placeholder="Ex.: Escola Classe 302" autocomplete="off">
+          Buscar pelo nome da escola
+          <input id="search" type="search" placeholder="Digite o nome da escola, ex.: Escola Classe 302" autocomplete="off">
         </label>
         <label>
-          Regional
+          Regional da escola
           <select id="filter-regional">
-            <option value="">Todas</option>
+            <option value="">Todas as regionais</option>
             <option>Planaltina</option>
             <option>Sobradinho</option>
             <option>Ceilândia</option>
@@ -136,16 +142,16 @@
           </select>
         </label>
         <label>
-          Turno
+          Turno da lista
           <select id="filter-shift">
-            <option value="">Todos</option>
+            <option value="">Todos os turnos</option>
             <option>Matutino</option>
             <option>Vespertino</option>
             <option>Matutino e vespertino</option>
             <option>Não sei</option>
           </select>
         </label>
-        <button type="button" id="clear-filters" class="clear-filters">Limpar busca</button>
+        <button type="button" id="clear-filters" class="clear-filters">Limpar a busca e mostrar todas as escolas</button>
       </div>
       <p id="consult-status" class="consult-status" aria-live="polite"></p>
       <p id="consult-count" class="consult-count" aria-live="polite"></p>
@@ -178,6 +184,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261221-1740"></script>
+  <script src="app.js?v=20261221-1803"></script>
 </body>
 </html>

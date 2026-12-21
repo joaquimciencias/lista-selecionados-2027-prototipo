@@ -385,3 +385,38 @@ h2 { font-size: 1.55rem; }
   background: #fff8dc; border: 1px solid #ecd27a; border-radius: 12px;
   padding: 10px 14px; font-weight: 700; color: #5c4a00; margin: 14px 0 0;
 }
+
+/* Consulta em grade de cartões, como vitrine: foto, nome, detalhes, botão. */
+.consult-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.consult-head h2 { margin: 0; }
+.consult-subtitle { color: var(--muted); margin: 4px 0 0; }
+.consult-pill { flex: 0 0 auto; background: var(--soft); color: var(--green-dark); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-weight: 800; }
+.consult-status { background: var(--green); border: 0; color: #fff; border-radius: 14px; padding: 14px 16px; }
+#consult-list.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#consult-list .consult-card { display: flex; flex-direction: column; padding: 12px; border-radius: 18px; min-width: 0; }
+#consult-list .thumb-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+#consult-list .thumb-row img { aspect-ratio: 1 / 1; border-radius: 14px; }
+#consult-list .thumb-row img:only-child { aspect-ratio: 1 / 1; }
+#consult-list .status { align-self: flex-start; margin-bottom: 6px; }
+#consult-list .card h3 { font-size: 1.18rem; overflow-wrap: anywhere; }
+#consult-list .meta { margin: 0 0 10px; line-height: 1.45; }
+#consult-list .card-actions { margin-top: auto; }
+.consult-filters select { font-size: .92rem; }
+@media (min-width: 900px) {
+  #consult-list.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .consult-head h2 { font-size: 1.3rem; }
+  .consult-subtitle { font-size: .92rem; }
+  .consult-pill { padding: 6px 12px; font-size: .9rem; }
+  /* No celular os filtros voltam, um embaixo do outro, com texto completo
+     e sem cortar: barra de busca fixa continua no topo. */
+  .consult-filters label:not(.search-box), .consult-filters .clear-filters { display: grid; }
+  .consult-filters { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .consult-filters select { min-height: 50px; font-size: .95rem; }
+  .clear-filters { min-height: 50px; font-size: .95rem; }
+  #consult-list.cards { gap: 12px; }
+  #consult-list .card h3 { font-size: 1.02rem; }
+  #consult-list .meta { font-size: .88rem; }
+  .consult-open { min-height: 50px; font-size: .95rem; padding: 10px 8px; }
+}

@@ -78,16 +78,16 @@ function demoSubmissions() {
 
 function cardHtml(item) {
   const thumbs = item.photos
-    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" title="Toque para abrir esta foto" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="${index}">`)
+    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" title="Toque para abrir esta foto grande" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="${index}">`)
     .join("");
   return `
-    <article class="card">
-      <span class="status">Aprovada</span>
-      <h3>${escapeHtml(item.school)}</h3>
-      <p class="meta">${escapeHtml(item.regional)} · ${escapeHtml(item.shift)} · ${item.photos.length} foto(s)</p>
+    <article class="card consult-card">
       <div class="thumb-row">${thumbs}</div>
+      <span class="status">Lista aprovada</span>
+      <h3>${escapeHtml(item.school)}</h3>
+      <p class="meta">Regional: ${escapeHtml(item.regional)}<br>Turno: ${escapeHtml(item.shift)}<br>${item.photos.length} foto(s) da lista</p>
       <div class="card-actions">
-        <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">Ver fotos grande</button>
+        <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">Ver as fotos grande</button>
       </div>
     </article>`;
 }
