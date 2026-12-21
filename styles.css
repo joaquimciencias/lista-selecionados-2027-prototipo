@@ -420,3 +420,8 @@ h2 { font-size: 1.55rem; }
   #consult-list .meta { font-size: .88rem; }
   .consult-open { min-height: 50px; font-size: .95rem; padding: 10px 8px; }
 }
+
+@media (max-width: 620px) {
+  /* Bloco de filtros completo não fica grudado ocupando a tela. */
+  .consult-filters { position: static; }
+}
