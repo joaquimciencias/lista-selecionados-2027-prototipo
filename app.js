@@ -471,6 +471,15 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
   }
 });
 
+document.querySelector("#refresh-consult").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Atualizando…";
+  await loadApproved();
+  button.disabled = false;
+  button.textContent = "Atualizar";
+});
+
 document.querySelector("#clear-filters").addEventListener("click", () => {
   document.querySelector("#search").value = "";
   document.querySelector("#filter-regional").value = "";

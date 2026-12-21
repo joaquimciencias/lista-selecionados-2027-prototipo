@@ -508,3 +508,10 @@ h2 { font-size: 1.55rem; }
 @media (max-width: 620px) {
   .consult-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto; }
 }
+
+.refresh-consult {
+  flex: 0 0 auto; align-self: center;
+  border: 1px solid var(--green); background: #fff; color: var(--green-dark);
+  border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: .92rem;
+}
+.refresh-consult:disabled { opacity: .6; }
