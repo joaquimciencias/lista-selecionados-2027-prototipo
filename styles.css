@@ -443,3 +443,25 @@ h2 { font-size: 1.55rem; }
   box-shadow: 0 3px 10px rgb(0 0 0 / 45%);
   font-size: 1.05rem; padding: 6px 14px;
 }
+
+/* Busca minimalista: retângulo fixo e pequeno para consulta rápida. */
+.consult-filters {
+  position: sticky; top: 52px; z-index: 10;
+  display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px;
+  padding: 8px; border: 1px solid var(--line); border-radius: 14px;
+  background: #fff; box-shadow: 0 6px 16px rgb(23 33 27 / 10%);
+  align-items: center;
+}
+.consult-filters label { display: block; }
+.consult-filters label > :first-child { }
+.consult-filters .search-box, .consult-filters label { font-size: 0; }
+.consult-filters input, .consult-filters select {
+  min-height: 44px; font-size: .92rem; padding: 8px 10px; border-width: 1px; border-radius: 10px;
+}
+.consult-filters .search-box input { min-height: 44px; font-size: .95rem; }
+.clear-filters { min-height: 44px; font-size: .9rem; padding: 8px 12px; border-width: 1px; align-self: center; }
+@media (max-width: 620px) {
+  .consult-filters { top: 48px; grid-template-columns: 1fr 1fr; }
+  .consult-filters .search-box { grid-column: 1 / -1; }
+  .clear-filters { grid-column: 1 / -1; min-height: 40px; }
+}
