@@ -481,3 +481,13 @@ h2 { font-size: 1.55rem; }
   .consult-filters .search-box { grid-column: auto; }
   .clear-filters { grid-column: auto; min-height: 40px; }
 }
+
+/* Tudo em uma linha só, sem descer em colunas, inclusive no celular. */
+.consult-filters { flex-wrap: nowrap; }
+.consult-filters > * { min-width: 0; }
+.consult-filters select { font-size: .8rem; }
+.clear-filters { white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 620px) {
+  .consult-filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .consult-filters input, .consult-filters select { font-size: .8rem; padding: 6px 4px; }
+}
