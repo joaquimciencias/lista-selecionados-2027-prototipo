@@ -149,6 +149,9 @@ function renderPhotoPreview() {
       <img src="${photo}" alt="Prévia da foto ${index + 1}">
       <button type="button" data-remove-photo="${index}">Tirar esta foto</button>
     </div>`).join("");
+  document.querySelector("#send-feedback").textContent = selectedPhotos.length
+    ? `${selectedPhotos.length} foto(s) pronta(s) para enviar.`
+    : "";
 }
 
 function resizeImage(file) {
