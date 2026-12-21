@@ -154,30 +154,95 @@ function renderPhotoPreview() {
     : "";
 }
 
-function resizeImage(file) {
+function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
-    reader.onload = () => {
-      const image = new Image();
-      image.onerror = reject;
-      image.onload = () => {
-        const maxSide = 1800;
-        const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-        const context = canvas.getContext("2d");
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        // Recriar a imagem também remove localização e outros dados escondidos da foto.
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      image.src = reader.result;
-    };
+    reader.onload = () => resolve(reader.result);
     reader.readAsDataURL(file);
   });
+}
+
+function canvasLooksBlack(context, width, height) {
+  // Amostra a imagem convertida. Alguns celulares (HEIC/HDR/foto muito
+  // grande) fazem o navegador desenhar um retângulo preto no canvas sem
+  // dar erro; sem esta conferência, a foto preta era enviada assim mesmo.
+  try {
+    const sampleWidth = Math.min(width, 90);
+    const sampleHeight = Math.min(height, 90);
+    const data = context.getImageData(0, 0, sampleWidth, sampleHeight).data;
+    let dark = 0;
+    let total = 0;
+    for (let index = 0; index < data.length; index += 16) {
+      total += 1;
+      if (data[index] < 12 && data[index + 1] < 12 && data[index + 2] < 12) dark += 1;
+    }
+    return total > 0 && dark / total > 0.985;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function decodePhoto(file, originalDataUrl) {
+  if (window.createImageBitmap) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: "from-image" });
+    } catch (_) {
+      try {
+        return await createImageBitmap(file);
+      } catch (_) {
+        // Cai para o elemento de imagem abaixo.
+      }
+    }
+  }
+  const image = new Image();
+  image.src = originalDataUrl;
+  if (image.decode) {
+    await image.decode();
+  } else {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+    });
+  }
+  return image;
+}
+
+async function resizeImage(file) {
+  const originalDataUrl = await readAsDataUrl(file);
+  const image = await decodePhoto(file, originalDataUrl);
+  const sourceWidth = image.naturalWidth || image.width;
+  const sourceHeight = image.naturalHeight || image.height;
+  if (!sourceWidth || !sourceHeight) {
+    throw new Error("Não consegui ler uma das fotos. Tente escolher novamente.");
+  }
+
+  // Tenta do maior para o menor: foto enorme pode estourar a memória do
+  // canvas em celular simples e sair preta; menor costuma resolver.
+  for (const maxSide of [1800, 1400, 1100]) {
+    const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+    canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    if (!canvasLooksBlack(context, canvas.width, canvas.height)) {
+      // Recriar a imagem também remove localização e outros dados escondidos.
+      return canvas.toDataURL("image/jpeg", 0.82);
+    }
+  }
+
+  // Último recurso: se o original já é JPG e cabe no limite do servidor,
+  // manda o original em vez de uma foto preta.
+  if (file.type === "image/jpeg" && file.size <= 1400000) {
+    return originalDataUrl;
+  }
+  throw new Error(
+    "Uma foto ficou preta na conversão deste aparelho e não foi adicionada. " +
+    "Abra a foto, tire uma captura de tela dela e envie a captura, ou salve a foto como JPG e tente de novo."
+  );
 }
 
 function deviceId() {
@@ -273,11 +338,15 @@ async function addPhotoFiles(fileList) {
   feedback.textContent = "Preparando as fotos…";
   try {
     const files = imageFiles.slice(0, 10 - selectedPhotos.length);
-    const resized = await Promise.all(files.map(resizeImage));
-    selectedPhotos.push(...resized);
+    // Uma por vez: converter várias fotos grandes ao mesmo tempo estoura a
+    // memória de celulares simples e algumas saem pretas.
+    for (const file of files) {
+      selectedPhotos.push(await resizeImage(file));
+      renderPhotoPreview();
+    }
+  } catch (error) {
     renderPhotoPreview();
-  } catch (_) {
-    feedback.textContent = "Não consegui ler uma das fotos. Tente escolher novamente.";
+    feedback.textContent = error.message || "Não consegui ler uma das fotos. Tente escolher novamente.";
   }
 }
 
