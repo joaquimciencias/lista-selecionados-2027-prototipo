@@ -425,3 +425,13 @@ h2 { font-size: 1.55rem; }
   /* Bloco de filtros completo não fica grudado ocupando a tela. */
   .consult-filters { position: static; }
 }
+
+/* Cartão mostra só a primeira foto, com selo +N no cantinho. */
+#consult-list .thumb-row { position: relative; display: block; }
+#consult-list .thumb-row img { width: 100%; }
+.photo-more {
+  position: absolute; right: 10px; bottom: 10px;
+  background: rgb(16 22 18 / 82%); color: #fff;
+  border-radius: 999px; padding: 5px 12px;
+  font-weight: 800; font-size: .95rem; cursor: pointer;
+}

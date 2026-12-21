@@ -77,9 +77,12 @@ function demoSubmissions() {
 }
 
 function cardHtml(item) {
-  const thumbs = item.photos
-    .map((photo, index) => `<img src="${photo.url}" alt="Foto ${index + 1} da lista de ${escapeHtml(item.school)}" title="Toque para abrir esta foto grande" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="${index}">`)
-    .join("");
+  const first = item.photos[0];
+  const extra = item.photos.length - 1;
+  const thumbs = first
+    ? `<img src="${first.url}" alt="Primeira foto da lista de ${escapeHtml(item.school)}" title="Toque para ver todas as fotos grande" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="0">` +
+      (extra > 0 ? `<span class="photo-more" data-gallery="${escapeHtml(item.id)}" data-gallery-index="0">+${extra}</span>` : "")
+    : "";
   return `
     <article class="card consult-card">
       <div class="thumb-row">${thumbs}</div>
