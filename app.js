@@ -190,42 +190,34 @@ function deviceId() {
   return value;
 }
 
-function submitToBackend(payload, onProgress) {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-    request.open("POST", API_URL);
-    request.setRequestHeader("Content-Type", "text/plain;charset=utf-8");
+async function submitToBackend(payload, onProgress) {
+  const body = JSON.stringify(payload);
+  const started = Date.now();
+  // O Apps Script não aceita bem o envio com progresso real do navegador.
+  // Mantemos o método que já funcionava e mostramos uma estimativa pela
+  // quantidade de dados e pelo tempo, segurando em 95% até a confirmação.
+  const estimatedMs = Math.max(2500, Math.min(45000, body.length / 55));
+  const timer = onProgress ? setInterval(() => {
+    const elapsed = Date.now() - started;
+    onProgress(Math.min(95, Math.max(3, Math.round((elapsed / estimatedMs) * 95))));
+  }, 250) : null;
 
-    request.upload.addEventListener("progress", (event) => {
-      if (!event.lengthComputable || !onProgress) return;
-      // Segura em 95% até o servidor confirmar que recebeu e salvou.
-      onProgress(Math.min(95, Math.round((event.loaded / event.total) * 100)));
+  try {
+    if (onProgress) onProgress(3);
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body,
     });
-
-    request.addEventListener("load", () => {
-      let result;
-      try {
-        result = JSON.parse(request.responseText);
-      } catch (_) {
-        reject(new Error("O servidor respondeu de um jeito inesperado."));
-        return;
-      }
-      if (request.status < 200 || request.status >= 300 || !result.ok) {
-        reject(new Error(result.error || "O envio não foi aceito."));
-        return;
-      }
-      if (onProgress) onProgress(100);
-      resolve(result);
-    });
-    request.addEventListener("error", () => {
-      reject(new Error("Falha de conexão durante o envio."));
-    });
-    request.addEventListener("timeout", () => {
-      reject(new Error("O envio demorou demais. Confira sua conexão e tente de novo."));
-    });
-    request.timeout = 120000;
-    request.send(JSON.stringify(payload));
-  });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || "O envio não foi aceito.");
+    }
+    if (onProgress) onProgress(100);
+    return result;
+  } finally {
+    if (timer) clearInterval(timer);
+  }
 }
 
 function openGallery(id) {
