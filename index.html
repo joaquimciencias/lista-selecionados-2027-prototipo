@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
-  <link rel="stylesheet" href="styles.css?v=20261221-1549">
+  <link rel="stylesheet" href="styles.css?v=20261221-1602">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -17,21 +17,23 @@
     <p>Envie as fotos da lista da escola. Depois da conferência do administrador, as fotos aprovadas ficam disponíveis para consulta.</p>
   </header>
 
-  <nav class="tabs" aria-label="Áreas do protótipo">
-    <button type="button" class="tab active" data-view="send">Enviar fotos</button>
-    <button type="button" class="tab" data-view="consult">Consultar escolas</button>
+  <nav class="tabs" aria-label="O que você quer fazer?">
+    <button type="button" class="tab active" data-view="send">
+      <span class="tab-icon" aria-hidden="true">＋</span>
+      <span><strong>Enviar fotos</strong><small>Foto da lista de uma escola</small></span>
+    </button>
+    <button type="button" class="tab" data-view="consult">
+      <span class="tab-icon" aria-hidden="true">⌕</span>
+      <span><strong>Consultar escolas</strong><small>Ver listas já aprovadas</small></span>
+    </button>
   </nav>
 
   <main>
     <section id="view-send" class="view active" aria-labelledby="send-title">
       <h2 id="send-title">Enviar fotos da lista</h2>
+      <p class="intro">São só <strong>3 passos</strong>. Não precisa digitar os nomes da lista.</p>
       <div class="photo-tips" aria-label="Como tirar uma boa foto">
-        <p><strong>Antes de enviar:</strong></p>
-        <ul>
-          <li>Tire a foto reta, com a lista inteira aparecendo.</li>
-          <li>Evite sombra e confira se dá para ler.</li>
-          <li>Se a lista tiver várias páginas, envie uma foto de cada página.</li>
-        </ul>
+        <p><strong>Foto boa é foto que dá para ler:</strong> reta, sem sombra e com a página inteira aparecendo. Se tiver várias páginas, mande uma foto de cada página.</p>
       </div>
 
       <form id="submission-form">
@@ -39,6 +41,7 @@
           Não preencha este campo
           <input id="website" type="text" tabindex="-1" autocomplete="off">
         </label>
+        <div class="step-heading"><span>1</span><div><strong>Qual é a escola?</strong><small>Escolha a regional, escreva a escola e toque no turno.</small></div></div>
         <label>
           Regional
           <select id="regional" required>
@@ -68,9 +71,12 @@
           </div>
         </fieldset>
 
-        <label class="file-picker">
-          <span>Escolher fotos da lista</span>
-          <small>Você pode escolher várias fotos.</small>
+        <div class="step-heading"><span>2</span><div><strong>Coloque as fotos aqui</strong><small>Uma foto para cada página da lista.</small></div></div>
+        <label class="file-picker" id="drop-zone" tabindex="0">
+          <span class="drop-icon" aria-hidden="true">▧</span>
+          <span class="drop-title">Toque aqui para escolher as fotos</span>
+          <small>No computador, você também pode <strong>arrastar as fotos</strong> para dentro desta área.</small>
+          <small>Você pode escolher várias fotos de uma vez.</small>
           <input id="photos" type="file" accept="image/*" multiple>
         </label>
         <div id="photo-preview" class="photo-preview" aria-live="polite"></div>
@@ -89,7 +95,8 @@
         </details>
 
         <p id="duplicate-warning" class="warning" hidden></p>
-        <button class="primary-button" type="submit">Enviar fotos</button>
+        <div class="step-heading"><span>3</span><div><strong>Confira e envie</strong><small>Veja se as fotos estão certas. Depois toque no botão verde.</small></div></div>
+        <button class="primary-button" type="submit">Enviar fotos para conferência</button>
         <div id="upload-progress" class="upload-progress" hidden>
           <div class="upload-progress-head">
             <span>Enviando fotos…</span>
@@ -109,7 +116,7 @@
 
     <section id="view-consult" class="view" aria-labelledby="consult-title">
       <h2 id="consult-title">Consultar escolas</h2>
-      <p>Ache a escola e abra as fotos aprovadas para conferir a lista.</p>
+      <p class="intro">Digite o nome da escola. Depois toque em <strong>Ver fotos</strong> para conferir a lista aprovada.</p>
       <div class="filters">
         <label>
           Buscar escola
@@ -167,6 +174,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261221-1554"></script>
+  <script src="app.js?v=20261221-1602"></script>
 </body>
 </html>

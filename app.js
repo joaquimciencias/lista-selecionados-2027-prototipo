@@ -263,22 +263,53 @@ document.querySelector("#school").addEventListener("input", updateDuplicateWarni
 // obrigatório na validação do navegador.
 document.querySelector("#photos").required = false;
 
-document.querySelector("#photos").addEventListener("change", async (event) => {
+async function addPhotoFiles(fileList) {
   const feedback = document.querySelector("#send-feedback");
+  const imageFiles = [...fileList].filter((file) => file.type.startsWith("image/"));
+  if (!imageFiles.length) {
+    feedback.textContent = "Escolha arquivos de foto, por favor.";
+    return;
+  }
   feedback.textContent = "Preparando as fotos…";
   try {
-    const files = [...event.target.files].slice(0, 10 - selectedPhotos.length);
+    const files = imageFiles.slice(0, 10 - selectedPhotos.length);
     const resized = await Promise.all(files.map(resizeImage));
     selectedPhotos.push(...resized);
     renderPhotoPreview();
-    feedback.textContent = selectedPhotos.length
-      ? `${selectedPhotos.length} foto(s) pronta(s) para enviar.`
-      : "";
   } catch (_) {
     feedback.textContent = "Não consegui ler uma das fotos. Tente escolher novamente.";
   }
+}
+
+document.querySelector("#photos").addEventListener("change", async (event) => {
+  await addPhotoFiles(event.target.files);
   event.target.value = "";
 });
+
+const dropZone = document.querySelector("#drop-zone");
+["dragenter", "dragover"].forEach((name) => {
+  dropZone.addEventListener(name, (event) => {
+    event.preventDefault();
+    dropZone.classList.add("dragging");
+  });
+});
+["dragleave", "drop"].forEach((name) => {
+  dropZone.addEventListener(name, (event) => {
+    event.preventDefault();
+    dropZone.classList.remove("dragging");
+  });
+});
+dropZone.addEventListener("drop", (event) => {
+  addPhotoFiles(event.dataTransfer.files);
+});
+dropZone.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    document.querySelector("#photos").click();
+  }
+});
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => event.preventDefault());
 
 document.querySelector("#photo-preview").addEventListener("click", (event) => {
   const button = event.target.closest("[data-remove-photo]");

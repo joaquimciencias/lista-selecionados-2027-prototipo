@@ -202,3 +202,67 @@ footer { color: var(--muted); padding: 0 0 34px; text-align: center; }
   height: 1px;
   overflow: hidden;
 }
+
+/* Visual guiado: escolhas grandes, passos numerados e área de soltar fotos. */
+body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
+.hero { text-align: center; padding-top: 42px; }
+.hero p { margin-inline: auto; font-size: 1.12rem; }
+.tabs { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.tab {
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 8px 22px rgb(23 33 27 / 8%);
+}
+.tab strong { display: block; font-size: 1.35rem; }
+.tab small { display: block; margin-top: 4px; font-weight: 600; opacity: .82; }
+.tab-icon {
+  width: 56px; height: 56px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 18px; background: var(--soft); color: var(--green-dark);
+  font-size: 2rem; line-height: 1;
+}
+.tab.active .tab-icon { background: rgb(255 255 255 / 18%); color: #fff; }
+.view { border-radius: 28px; }
+.intro { font-size: 1.12rem; margin-top: -6px; }
+.photo-tips { background: #fff8dc; border-color: #ecd27a; }
+.photo-tips p { margin: 0; }
+.step-heading { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.step-heading > span {
+  width: 46px; height: 46px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  border-radius: 50%; background: var(--green); color: #fff;
+  font-size: 1.35rem; font-weight: 900;
+}
+.step-heading strong { display: block; font-size: 1.3rem; color: var(--green-dark); }
+.step-heading small { display: block; color: var(--muted); font-weight: 600; }
+.file-picker {
+  min-height: 230px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  cursor: pointer;
+  border-width: 4px;
+  border-radius: 26px;
+  background: #f4fbf6;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.file-picker:hover, .file-picker:focus-visible { background: #eaf6ee; outline: 4px solid #bfe3cc; outline-offset: 3px; }
+.file-picker.dragging { background: #dff3e5; border-color: var(--green-dark); transform: scale(1.01); }
+.drop-icon { font-size: 3.4rem; line-height: 1; color: var(--green); }
+.drop-title { font-size: 1.55rem !important; }
+.file-picker small { font-size: 1rem; }
+.file-picker input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.primary-button { min-height: 72px; border-radius: 18px; font-size: 1.35rem; box-shadow: 0 10px 24px rgb(23 107 69 / 25%); }
+.primary-button:disabled { opacity: .65; cursor: wait; }
+.card { border-radius: 22px; }
+@media (max-width: 620px) {
+  .tabs { grid-template-columns: 1fr; }
+  .tab { min-height: 88px; }
+  .file-picker { min-height: 210px; padding: 20px 14px; }
+}
