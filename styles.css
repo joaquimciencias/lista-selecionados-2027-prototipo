@@ -347,3 +347,26 @@ body { background: linear-gradient(180deg, #e9f4ec 0, #f7f8f5 360px); }
 body { letter-spacing: .01em; }
 h1, h2, h3, .tab strong, .step-heading strong { font-weight: 750; letter-spacing: -.01em; }
 p, .meta, .intro { line-height: 1.55; }
+
+/* Letras menores e barra de busca em tamanho confortável, sem ficar pequena. */
+body { font-size: 16px; }
+.hero { padding-top: 28px; }
+.hero h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); }
+.hero p { font-size: 1rem; }
+.tab { min-height: 84px; padding: 14px; }
+.tab strong { font-size: 1.15rem; }
+h2 { font-size: 1.55rem; }
+.intro, .consult-intro { font-size: 1rem; }
+.step-heading strong { font-size: 1.12rem; }
+.drop-title { font-size: 1.25rem !important; }
+.primary-button { font-size: 1.12rem; }
+#consult-list .card h3 { font-size: 1.2rem; }
+@media (max-width: 620px) {
+  body { font-size: 15.5px; }
+  .tab { min-height: 72px; }
+  #view-consult h2 { font-size: 1.35rem; }
+  .consult-filters { padding: 10px; }
+  .consult-filters .search-box input { min-height: 56px; font-size: 1rem; }
+  #consult-list .card h3 { font-size: 1.12rem; }
+  .consult-open { font-size: 1rem; }
+}
