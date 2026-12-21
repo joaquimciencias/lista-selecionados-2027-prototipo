@@ -238,6 +238,11 @@ document.querySelectorAll(".shift").forEach((button) => {
 
 document.querySelector("#school").addEventListener("input", updateDuplicateWarning);
 
+// As fotos preparadas ficam em selectedPhotos; o campo nativo é limpo após
+// a escolha para permitir selecionar mais arquivos, então ele não pode ser
+// obrigatório na validação do navegador.
+document.querySelector("#photos").required = false;
+
 document.querySelector("#photos").addEventListener("change", async (event) => {
   const feedback = document.querySelector("#send-feedback");
   feedback.textContent = "Preparando as fotos…";
