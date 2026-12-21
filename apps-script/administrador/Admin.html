@@ -6,7 +6,7 @@
   <title>Administração — Listas de Selecionados 2027</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, sans-serif; background: #f3f6f3; color: #17211b; }
+    body { margin: 0; padding-bottom: 92px; font-family: Arial, sans-serif; background: #f3f6f3; color: #17211b; }
     header { background: #0e4d30; color: white; padding: 24px 18px; }
     header h1 { margin: 0 0 8px; font-size: 28px; }
     header p { margin: 0; line-height: 1.45; }
@@ -40,6 +40,14 @@
     .pending { background: #e7f5ff; color: #16425f; }
     .delete { background: white; color: #a42318; border: 1px solid #e8a09a; }
     .empty, .message { background: white; border-radius: 14px; padding: 18px; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .status-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 14px 18px; background: #26332b; color: white; font-size: 18px; font-weight: 700; box-shadow: 0 -4px 18px rgba(0,0,0,.22); }
+    .status-bar.success { background: #0e6b3a; }
+    .status-bar.error { background: #b42318; }
+    .status-bar.loading { background: #8a5a00; }
+    .spinner { width: 24px; height: 24px; flex: 0 0 24px; border: 4px solid rgba(255,255,255,.35); border-top-color: white; border-radius: 50%; display: none; animation: girar .8s linear infinite; }
+    .status-bar.loading .spinner { display: block; }
+    @keyframes girar { to { transform: rotate(360deg); } }
     .gallery { position: fixed; inset: 0; background: rgba(0,0,0,.92); color: white; z-index: 10; display: flex; flex-direction: column; }
     .gallery[hidden] { display: none; }
     .gallery-head, .gallery-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px; }
@@ -74,6 +82,11 @@
     <section class="stats" id="stats"></section>
     <section id="list"><p class="message">Carregando envios…</p></section>
   </main>
+
+  <div class="status-bar" id="status-bar" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="status-text">Pronto.</span>
+  </div>
 
   <div class="gallery" id="gallery" hidden>
     <div class="gallery-head">
@@ -113,13 +126,31 @@
       return isNaN(date) ? String(value) : date.toLocaleString('pt-BR');
     }
 
-    function load() {
-      document.getElementById('message').textContent = 'Carregando…';
+    let busy = false;
+
+    function setStatus(state, text) {
+      const bar = document.getElementById('status-bar');
+      bar.className = 'status-bar' + (state ? ' ' + state : '');
+      document.getElementById('status-text').textContent = text;
+      document.getElementById('message').textContent = '';
+    }
+
+    function setBusy(value) {
+      busy = value;
+      document.querySelectorAll('button').forEach(function (button) {
+        if (!button.closest('.gallery')) button.disabled = value;
+      });
+    }
+
+    function load(successMessage) {
+      setBusy(true);
+      setStatus('loading', successMessage ? successMessage + ' Atualizando a lista…' : 'Carregando envios…');
       google.script.run
         .withSuccessHandler(function (result) {
           submissions = result || [];
-          document.getElementById('message').textContent = '';
           render();
+          setBusy(false);
+          setStatus('success', successMessage || 'Lista atualizada.');
         })
         .withFailureHandler(showError)
         .listSubmissions();
@@ -195,13 +226,13 @@
         rejected: 'Recusar este envio e tirar da consulta pública?',
         pending: 'Voltar este envio para aguardando conferência?'
       };
-      if (!confirm(texts[decision])) return;
-      document.getElementById('message').textContent = 'Salvando…';
+      if (busy || !confirm(texts[decision])) return;
+      const doing = { approved: 'Aprovando e publicando…', duplicate: 'Marcando como duplicada…', rejected: 'Recusando o envio…', pending: 'Voltando para conferência…' };
+      const done = { approved: 'Aprovada e publicada com sucesso.', duplicate: 'Marcada como duplicada com sucesso.', rejected: 'Recusada com sucesso.', pending: 'Voltou para conferência com sucesso.' };
+      setBusy(true);
+      setStatus('loading', doing[decision]);
       google.script.run
-        .withSuccessHandler(function () {
-          document.getElementById('message').textContent = 'Salvo.';
-          load();
-        })
+        .withSuccessHandler(function () { load(done[decision]); })
         .withFailureHandler(showError)
         .reviewSubmission(id, decision, '');
     }
@@ -210,30 +241,32 @@
       const school = document.querySelector('[data-edit-school="' + id + '"]').value.trim();
       const regional = document.querySelector('[data-edit-regional="' + id + '"]').value;
       const shift = document.querySelector('[data-edit-shift="' + id + '"]').value;
+      if (busy) return;
       if (!school) {
-        document.getElementById('message').textContent = 'Informe o nome correto da escola.';
+        setStatus('error', 'Informe o nome correto da escola.');
         return;
       }
-      document.getElementById('message').textContent = 'Salvando correção…';
+      setBusy(true);
+      setStatus('loading', 'Salvando a correção de “' + school + '”…');
       google.script.run
-        .withSuccessHandler(function () {
-          document.getElementById('message').textContent = 'Correção salva.';
-          load();
-        })
+        .withSuccessHandler(function () { load('Correção salva com sucesso: ' + school + '.'); })
         .withFailureHandler(showError)
         .updateSubmissionDetails(id, { regional: regional, school: school, shift: shift });
     }
 
     function remove(id) {
-      if (!confirm('Mover as fotos deste envio para a lixeira do Drive?')) return;
+      if (busy || !confirm('Mover as fotos deste envio para a lixeira do Drive?')) return;
+      setBusy(true);
+      setStatus('loading', 'Movendo o envio para a lixeira…');
       google.script.run
-        .withSuccessHandler(load)
+        .withSuccessHandler(function () { load('Envio movido para a lixeira com sucesso.'); })
         .withFailureHandler(showError)
         .deleteSubmission(id);
     }
 
     function showError(error) {
-      document.getElementById('message').textContent = 'Erro: ' + (error.message || error);
+      setBusy(false);
+      setStatus('error', 'Erro: ' + (error.message || error) + ' Nada foi alterado; tente de novo.');
     }
 
     function openGallery(id) {
@@ -267,7 +300,7 @@
     });
 
     document.getElementById('filter').addEventListener('change', render);
-    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('refresh').addEventListener('click', function () { if (!busy) load(); });
     document.getElementById('gallery-close').addEventListener('click', function () {
       document.getElementById('gallery').hidden = true;
     });
