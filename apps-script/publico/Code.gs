@@ -23,10 +23,11 @@ const CONFIG = {
 
 const REGIONALS = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
 const SHIFTS = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
+const VERSIONS = ['Preliminar', 'Definitiva'];
 const HEADERS = [
   'id', 'criado_em', 'regional', 'escola', 'turno',
   'remetente_nome', 'remetente_whatsapp', 'status',
-  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao',
 ];
 
 function doGet(e) {
@@ -85,6 +86,7 @@ function doPost(e) {
         JSON.stringify(files),
         '',
         '',
+        submission.version,
       ]);
 
       return json_({
@@ -124,6 +126,7 @@ function listApproved_() {
         regional: row.regional,
         school: row.escola,
         shift: row.turno,
+        version: row.versao || 'Preliminar',
         createdAt: row.criado_em,
         photos: parseFiles_(row.arquivos_json).map(function (file) {
           return {
@@ -169,12 +172,14 @@ function validateSubmission_(payload) {
   const regional = cleanText_(payload.regional, 40);
   const school = cleanText_(payload.school, 140);
   const shift = cleanText_(payload.shift, 40);
+  const version = cleanText_(payload.version, 20) || 'Preliminar';
   const senderName = cleanText_(payload.senderName, 100);
   const senderPhone = cleanText_(payload.senderPhone, 30).replace(/[^\d+()\- ]/g, '');
 
   if (REGIONALS.indexOf(regional) === -1) throw new Error('Escolha uma regional válida.');
   if (school.length < 3) throw new Error('Escreva o nome da escola.');
   if (SHIFTS.indexOf(shift) === -1) throw new Error('Escolha o turno da lista.');
+  if (VERSIONS.indexOf(version) === -1) throw new Error('Escolha se a lista é preliminar ou definitiva.');
   if (!Array.isArray(payload.photos) || payload.photos.length < 1) {
     throw new Error('Envie pelo menos uma foto da lista.');
   }
@@ -207,6 +212,7 @@ function validateSubmission_(payload) {
     regional: regional,
     school: school,
     shift: shift,
+    version: version,
     senderName: senderName,
     senderPhone: senderPhone,
     photos: photos,
@@ -241,6 +247,8 @@ function getSheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     sheet.setFrozenRows(1);
+  } else if (String(sheet.getRange(1, HEADERS.length).getValue() || '') !== 'versao') {
+    sheet.getRange(1, HEADERS.length).setValue('versao');
   }
   return sheet;
 }

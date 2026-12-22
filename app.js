@@ -1,6 +1,7 @@
 const API_URL = String(window.LISTAS_CONFIG?.API_URL || "").trim();
 const startedAt = Date.now();
 let selectedShift = "";
+let selectedVersion = "Preliminar";
 let selectedPhotos = [];
 let approvedSubmissions = [];
 let galleryPhotos = [];
@@ -88,7 +89,7 @@ function cardHtml(item) {
       <div class="thumb-row">${thumbs}</div>
       <span class="status">Lista aprovada</span>
       <h3>${escapeHtml(item.school)}</h3>
-      <p class="meta">Regional: ${escapeHtml(item.regional)}<br>Turno: ${escapeHtml(item.shift)}<br>${item.photos.length} foto(s) da lista</p>
+      <p class="meta">Regional: ${escapeHtml(item.regional)}<br>Turno: ${escapeHtml(item.shift)}<br>Versão: ${escapeHtml(item.version || "Preliminar")}<br>${item.photos.length} foto(s) da lista</p>
       <div class="card-actions">
         <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">Ver</button>
       </div>
@@ -117,11 +118,11 @@ function updateDuplicateWarning() {
   const school = normalize(document.querySelector("#school").value);
   const warning = document.querySelector("#duplicate-warning");
   const existing = school && approvedSubmissions.find((item) =>
-    normalize(item.school) === school && item.shift === selectedShift
+    normalize(item.school) === school && item.shift === selectedShift && (item.version || "Preliminar") === selectedVersion
   );
   warning.hidden = !existing;
   if (existing) {
-    warning.textContent = "Atenção: já existe uma lista aprovada para esta escola e turno. Envie de novo somente se suas fotos estiverem melhores ou mais completas.";
+    warning.textContent = "Atenção: já existe uma lista aprovada para esta escola, turno e versão. Envie de novo somente se suas fotos estiverem melhores ou mais completas.";
   }
 }
 
@@ -336,6 +337,14 @@ document.querySelectorAll(".tab").forEach((tab) => {
   });
 });
 
+document.querySelectorAll(".version").forEach((button) => {
+  button.addEventListener("click", () => {
+    selectedVersion = button.dataset.version;
+    document.querySelectorAll(".version").forEach((item) => item.classList.toggle("selected", item === button));
+    updateDuplicateWarning();
+  });
+});
+
 document.querySelectorAll(".shift").forEach((button) => {
   button.addEventListener("click", () => {
     selectedShift = button.dataset.shift;
@@ -449,6 +458,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
       regional: document.querySelector("#regional").value,
       school: document.querySelector("#school").value.trim(),
       shift: selectedShift,
+      version: selectedVersion,
       senderName: document.querySelector("#sender-name").value.trim(),
       senderPhone: document.querySelector("#sender-phone").value.trim(),
       website: document.querySelector("#website").value,

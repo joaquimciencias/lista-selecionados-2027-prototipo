@@ -20,7 +20,7 @@ const CONFIG = {
 const HEADERS = [
   'id', 'criado_em', 'regional', 'escola', 'turno',
   'remetente_nome', 'remetente_whatsapp', 'status',
-  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao',
 ];
 
 function doGet() {
@@ -83,6 +83,7 @@ function listSubmissions() {
         regional: row.regional,
         school: row.escola,
         shift: row.turno,
+        version: row.versao || 'Preliminar',
         senderName: row.remetente_nome,
         senderPhone: row.remetente_whatsapp,
         status: row.status,
@@ -179,12 +180,15 @@ function reviewSubmission(id, decision, note) {
 function updateSubmissionDetails(id, details) {
   const regionals = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
   const shifts = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
+  const versions = ['Preliminar', 'Definitiva'];
   const regional = cleanText_(details && details.regional, 60);
   const school = cleanText_(details && details.school, 140);
   const shift = cleanText_(details && details.shift, 40);
+  const version = cleanText_(details && details.version, 20) || 'Preliminar';
   if (!school) throw new Error('Informe o nome correto da escola.');
   if (regionals.indexOf(regional) === -1) throw new Error('Regional inválida.');
   if (shifts.indexOf(shift) === -1) throw new Error('Turno inválido.');
+  if (versions.indexOf(version) === -1) throw new Error('Versão inválida.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -194,6 +198,8 @@ function updateSubmissionDetails(id, details) {
 
     const sheet = getSheet_();
     sheet.getRange(found.rowNumber, 3, 1, 3).setValues([[regional, school, shift]]);
+    if (String(sheet.getRange(1, HEADERS.length).getValue() || '') !== 'versao') sheet.getRange(1, HEADERS.length).setValue('versao');
+    sheet.getRange(found.rowNumber, HEADERS.length).setValue(version);
 
     // Mantém a pasta do Drive fácil de reconhecer, sem mudar as fotos.
     try {
@@ -212,7 +218,7 @@ function updateSubmissionDetails(id, details) {
 
     touchVersion_();
     SpreadsheetApp.flush();
-    return { ok: true, id: id, regional: regional, school: school, shift: shift, status: found.row.status };
+    return { ok: true, id: id, regional: regional, school: school, shift: shift, version: version, status: found.row.status };
   } finally {
     lock.releaseLock();
   }

@@ -515,3 +515,11 @@ h2 { font-size: 1.55rem; }
   border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: .92rem;
 }
 .refresh-consult:disabled { opacity: .6; }
+
+/* Botões de versão iguais aos de turno. */
+.version { }
+.shift-options .version {
+  border: 2px solid var(--line); background: #fff; border-radius: 12px;
+  padding: 12px 10px; font-weight: 700;
+}
+.shift-options .version.selected { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }

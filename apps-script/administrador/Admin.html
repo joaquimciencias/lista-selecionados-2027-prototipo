@@ -115,6 +115,7 @@
       rejected: 'Recusada / pedir foto melhor'
     };
     const REGIONALS = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+    const VERSIONS = ['Preliminar', 'Definitiva'];
     const SHIFTS = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
 
     function escapeHtml(value) {
@@ -203,7 +204,7 @@
       return '<article class="card">' +
         '<span class="status ' + item.status + '">' + labels[item.status] + '</span>' +
         '<h2>' + escapeHtml(item.school) + '</h2>' +
-        '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) +
+        '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) + ' · ' + escapeHtml(item.version || 'Preliminar') +
         ' · ' + item.photoCount + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + sender + '</p>' +
         '<div class="thumbs">' + (item.photos || []).map(function (photo, index) {
           return photo.thumb
@@ -216,7 +217,8 @@
           '<div class="edit-grid">' +
             '<label>Regional<select data-edit-regional="' + item.id + '">' + optionsHtml(REGIONALS, item.regional) + '</select></label>' +
             '<label>Nome correto da escola<input data-edit-school="' + item.id + '" value="' + escapeHtml(item.school) + '" maxlength="140"></label>' +
-            '<label>Turno<select data-edit-shift="' + item.id + '">' + optionsHtml(SHIFTS, item.shift) + '</select></label>' +
+             '<label>Turno<select data-edit-shift="' + item.id + '">' + optionsHtml(SHIFTS, item.shift) + '</select></label>' +
+            '<label>Versão<select data-edit-version="' + item.id + '">' + optionsHtml(VERSIONS, item.version || 'Preliminar') + '</select></label>' +
             '<button class="save-details" data-save-details="' + item.id + '">Salvar correção</button>' +
           '</div>' +
         '</div>' +
@@ -256,6 +258,7 @@
       const school = document.querySelector('[data-edit-school="' + id + '"]').value.trim();
       const regional = document.querySelector('[data-edit-regional="' + id + '"]').value;
       const shift = document.querySelector('[data-edit-shift="' + id + '"]').value;
+      const version = document.querySelector('[data-edit-version="' + id + '"]').value;
       if (!school) {
         setStatus('error', 'Informe o nome correto da escola.');
         return;
@@ -264,11 +267,11 @@
       setStatus('loading', 'Salvando a correção de “' + school + '”…');
       google.script.run
         .withSuccessHandler(function (result) {
-          load('Correção salva: ' + result.school + ' · ' + result.regional + ' · ' + result.shift +
+          load('Correção salva: ' + result.school + ' · ' + result.regional + ' · ' + result.shift + ' · ' + result.version +
             (result.status === 'approved' ? '. A consulta pública já mostra o nome corrigido.' : '.'));
         })
         .withFailureHandler(showError)
-        .updateSubmissionDetails(id, { regional: regional, school: school, shift: shift });
+        .updateSubmissionDetails(id, { regional: regional, school: school, shift: shift, version: version });
     }
 
     function remove(id) {
