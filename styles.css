@@ -529,3 +529,10 @@ h2 { font-size: 1.55rem; }
 .prototype-banner { position: static; }
 .consult-filters { top: 8px; }
 @media (max-width: 620px) { .consult-filters { top: 8px; } }
+
+/* Seções por versão na consulta. */
+#consult-list { display: block; }
+.version-section { margin-bottom: 28px; }
+.version-title { font-size: 1.25rem; color: var(--green-dark); margin: 8px 2px 14px; }
+.version-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (min-width: 900px) { .version-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

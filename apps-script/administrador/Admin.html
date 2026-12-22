@@ -79,6 +79,11 @@
       <button class="tab" data-filter="rejected" type="button">Recusadas</button>
       <button class="tab" data-filter="all" type="button">Todos</button>
     </nav>
+    <nav class="tabs" id="version-tabs" aria-label="Versão da lista">
+      <button class="tab version-tab active" data-version-filter="all" type="button">Todas as versões</button>
+      <button class="tab version-tab" data-version-filter="Preliminar" type="button">Preliminares</button>
+      <button class="tab version-tab" data-version-filter="Definitiva" type="button">Definitivas</button>
+    </nav>
     <section id="list"><p class="message">Carregando envios…</p></section>
   </main>
 
@@ -104,6 +109,7 @@
   <script>
     let submissions = [];
     let filter = 'pending';
+    let versionFilter = 'all';
     let busy = false;
     let galleryPhotos = [];
     let galleryIndex = 0;
@@ -171,16 +177,25 @@
         rejected: 'Recusadas (' + counts.rejected + ')',
         all: 'Todos (' + submissions.length + ')'
       };
-      document.querySelectorAll('.tab').forEach(function (tab) {
+      document.querySelectorAll('#tabs .tab').forEach(function (tab) {
         tab.textContent = tabLabels[tab.dataset.filter];
         tab.classList.toggle('active', tab.dataset.filter === filter);
       });
 
+      const vCounts = { Preliminar: 0, Definitiva: 0 };
+      submissions.forEach(function (item) { vCounts[item.version || 'Preliminar']++; });
+      document.querySelectorAll('.version-tab').forEach(function (tab) {
+        const v = tab.dataset.versionFilter;
+        tab.textContent = v === 'all' ? 'Todas as versões (' + submissions.length + ')'
+          : (v === 'Preliminar' ? 'Preliminares' : 'Definitivas') + ' (' + vCounts[v] + ')';
+        tab.classList.toggle('active', v === versionFilter);
+      });
       const query = document.getElementById('search').value.trim().toLowerCase();
       const visible = submissions.filter(function (item) {
         if (filter !== 'all' && item.status !== filter) return false;
+        if (versionFilter !== 'all' && (item.version || 'Preliminar') !== versionFilter) return false;
         if (!query) return true;
-        return [item.school, item.regional, item.shift, item.senderName, item.senderPhone]
+        return [item.school, item.regional, item.shift, item.version, item.senderName, item.senderPhone]
           .join(' ').toLowerCase().indexOf(query) !== -1;
       });
       document.getElementById('list').innerHTML = visible.length
@@ -319,6 +334,8 @@
 
     document.addEventListener('click', function (event) {
       const tab = event.target.closest('.tab');
+      const vtab = event.target.closest('[data-version-filter]');
+      if (vtab) { versionFilter = vtab.dataset.versionFilter; render(); return; }
       if (tab) { filter = tab.dataset.filter; render(); return; }
       const reviewButton = event.target.closest('[data-review]');
       if (reviewButton) review(reviewButton.dataset.id, reviewButton.dataset.review);

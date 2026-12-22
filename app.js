@@ -108,9 +108,13 @@ function renderConsult() {
   document.querySelector("#consult-count").textContent = visible.length === 1
     ? "1 escola encontrada. Toque numa foto para ver grande."
     : visible.length + " escolas encontradas. Toque numa foto para ver grande.";
+  const section = (title, items) => items.length
+    ? `<section class="version-section"><h3 class="version-title">${title} (${items.length})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
+    : "";
   document.querySelector("#consult-list").innerHTML = visible.length
-    ? visible.map(cardHtml).join("")
-    : '<div class="consult-empty"><strong>Nenhuma escola encontrada.</strong><p>Confira o nome digitado ou toque em Limpar busca para ver todas as escolas aprovadas.</p></div>';
+    ? section("Listas preliminares", visible.filter((i) => (i.version || "Preliminar") === "Preliminar")) +
+      section("Listas definitivas", visible.filter((i) => i.version === "Definitiva"))
+    : '<div class="consult-empty"><strong>Nenhuma escola encontrada.</strong><p>Confira o nome digitado ou toque em Limpar para ver todas as escolas aprovadas.</p></div>';
   updateDuplicateWarning();
 }
 
