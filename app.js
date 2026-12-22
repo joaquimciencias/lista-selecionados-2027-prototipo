@@ -524,9 +524,14 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     document.querySelectorAll(".shift").forEach((item) => item.classList.remove("selected"));
     event.target.reset();
     renderPhotoPreview();
-    feedback.textContent = result.message || "Fotos enviadas para conferência.";
+    feedback.textContent = "✓ " + (result.message || "Fotos enviadas para conferência.");
+    feedback.classList.remove("feedback-error");
+    feedback.classList.add("feedback-success");
+    feedback.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
-    feedback.textContent = `Não consegui enviar: ${error.message}`;
+    feedback.textContent = "⚠ Não consegui enviar: " + error.message;
+    feedback.classList.remove("feedback-success");
+    feedback.classList.add("feedback-error");
   } finally {
     button.disabled = false;
     button.textContent = "Enviar fotos";
