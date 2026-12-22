@@ -586,3 +586,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-card { overflow: hidden; border-color: rgba(14,77,48,.12); }
 .tab { border-radius: 16px; }
 ::selection { background: var(--yellow); }
+
+/* Aviso verde: texto principal numa linha só, horário à direita. */
+.consult-status { text-align: left; justify-items: stretch; }
+.consult-status small { text-align: right; }
