@@ -510,8 +510,6 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
       school: document.querySelector("#school").value.trim(),
       shift: selectedShift,
       version: selectedVersion,
-      senderName: document.querySelector("#sender-name").value.trim(),
-      senderPhone: document.querySelector("#sender-phone").value.trim(),
       website: document.querySelector("#website").value,
       elapsedMs: Date.now() - startedAt,
       deviceId: deviceId(),
