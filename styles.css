@@ -547,3 +547,28 @@ h2 { font-size: 1.55rem; }
 .version-switch { display: flex; gap: 8px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
 .version-switch-btn { border: 2px solid var(--green); background: #fff; color: var(--green-dark); border-radius: 999px; padding: 9px 18px; font-weight: 800; }
 .version-switch-btn.active { background: var(--green); color: #fff; }
+
+/* Redesign 22/12/2026 — referências Inspora/21st, identidade própria verde+amarelo. */
+:root { --ease: cubic-bezier(.22,.61,.36,1); --shadow: 0 10px 24px rgba(14,77,48,.10); }
+button, .tab, .version-switch-btn, .shift, .version { transition: background .22s var(--ease), color .22s var(--ease), transform .15s var(--ease), box-shadow .22s var(--ease); }
+button:active, .version-switch-btn:active { transform: scale(.97); }
+.consult-card { box-shadow: var(--shadow); animation: cardIn .45s var(--ease) both; }
+.version-grid .consult-card:nth-child(2) { animation-delay: .05s; }
+.version-grid .consult-card:nth-child(3) { animation-delay: .10s; }
+.version-grid .consult-card:nth-child(4) { animation-delay: .15s; }
+.version-grid .consult-card:nth-child(5) { animation-delay: .20s; }
+.version-grid .consult-card:nth-child(6) { animation-delay: .25s; }
+.version-grid .consult-card:nth-child(n+7) { animation-delay: .30s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (hover: hover) {
+  .consult-card:hover { transform: translateY(-3px); box-shadow: 0 16px 32px rgba(14,77,48,.16); }
+  .consult-card img { transition: transform .4s var(--ease); }
+  .consult-card:hover img { transform: scale(1.04); }
+}
+.version-switch { background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 4px; width: fit-content; margin-inline: auto; }
+.version-switch-btn { border: 0; background: transparent; }
+.version-switch-btn.active { background: var(--green); color: #fff; box-shadow: 0 4px 12px rgba(14,77,48,.35); }
+h1, h2, .version-title { letter-spacing: -.02em; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
