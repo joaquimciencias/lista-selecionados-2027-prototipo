@@ -151,9 +151,10 @@ async function loadApproved() {
     const pending = Number(result.pendingCount || 0);
     const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     document.querySelector("#consult-status").innerHTML = pending > 0
-      ? "<span><strong>✓ " + pending + (pending === 1 ? " escola aguardando conferência." : " escolas aguardando conferência.") + "</strong> Novas listas aparecem aqui depois da aprovação do administrador.</span>" +
+      ? "<strong>✓ " + pending + (pending === 1 ? " escola aguardando conferência" : " escolas aguardando conferência") + "</strong>" +
+        "<span>Novas listas aparecem aqui depois da aprovação do administrador.</span>" +
         "<small>Atualizado às " + time + "</small>"
-      : "<span><strong>✓ Todas as listas enviadas já foram conferidas.</strong> Se uma nova lista for enviada, ela aparece aqui depois da aprovação.</span>" +
+      : "<span><strong>✓ Todas as listas enviadas já foram conferidas</strong></span><span>Se uma nova lista for enviada, ela aparece aqui depois da aprovação.</span>" +
         "<small>Atualizado às " + time + "</small>";
   } catch (error) {
     approvedSubmissions = [];
