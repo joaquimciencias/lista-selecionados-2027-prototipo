@@ -337,7 +337,12 @@ document.querySelectorAll(".tab").forEach((tab) => {
     const target = tab.dataset.view === "send"
       ? document.querySelector("#step-school")
       : document.querySelector("#consult-title");
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (target) {
+      setTimeout(() => {
+        const y = target.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }, 60);
+    }
   });
 });
 
