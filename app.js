@@ -339,6 +339,7 @@ function updateGallery() {
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+    try { localStorage.setItem("listas-view", tab.dataset.view); } catch (e) {}
     document.querySelectorAll(".view").forEach((view) => {
       view.classList.toggle("active", view.id === `view-${tab.dataset.view}`);
     });
@@ -573,6 +574,13 @@ document.querySelector("#gallery-zoom").addEventListener("click", (event) => {
   event.target.textContent = image.classList.contains("zoomed") ? "Reduzir" : "Ampliar";
 });
 
+try {
+  const savedView = localStorage.getItem("listas-view");
+  if (savedView === "consult") {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === "consult"));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-consult"));
+  }
+} catch (e) {}
 loadApproved();
 // Com a consulta aberta, confere novidades a cada minuto, sem a pessoa
 // precisar atualizar a página.
