@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-1916">
+  <link rel="stylesheet" href="styles.css?v=20261222-1931">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -131,6 +131,11 @@
         </div>
         <button type="button" id="refresh-consult" class="refresh-consult">Atualizar</button>
       </div>
+      <div class="version-switch" role="group" aria-label="Versão da lista">
+        <button type="button" class="version-switch-btn active" data-consult-version="all">Todas</button>
+        <button type="button" class="version-switch-btn" data-consult-version="Preliminar">Preliminares</button>
+        <button type="button" class="version-switch-btn" data-consult-version="Definitiva">Definitivas</button>
+      </div>
       <div class="filters consult-filters">
         <label class="search-box">
           Buscar pelo nome da escola
@@ -192,6 +197,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261222-1915"></script>
+  <script src="app.js?v=20261222-1931"></script>
 </body>
 </html>

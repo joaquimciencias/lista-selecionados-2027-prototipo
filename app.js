@@ -2,6 +2,7 @@ const API_URL = String(window.LISTAS_CONFIG?.API_URL || "").trim();
 const startedAt = Date.now();
 let selectedShift = "";
 let selectedVersion = "";
+let consultVersion = "all";
 let selectedPhotos = [];
 let approvedSubmissions = [];
 let galleryPhotos = [];
@@ -103,7 +104,8 @@ function renderConsult() {
   const visible = approvedSubmissions.filter((item) =>
     (!query || normalize(item.school).includes(query)) &&
     (!regional || item.regional === regional) &&
-    (!shift || item.shift === shift)
+    (!shift || item.shift === shift) &&
+    (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
   );
   document.querySelector("#consult-count").textContent = visible.length === 1
     ? "1 escola encontrada. Toque numa foto para ver grande."
@@ -350,6 +352,14 @@ document.querySelectorAll(".tab").forEach((tab) => {
         window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
       }, 60);
     }
+  });
+});
+
+document.querySelectorAll(".version-switch-btn").forEach((button) => {
+  button.addEventListener("click", () => {
+    consultVersion = button.dataset.consultVersion;
+    document.querySelectorAll(".version-switch-btn").forEach((item) => item.classList.toggle("active", item === button));
+    renderConsult();
   });
 });
 

@@ -542,3 +542,8 @@ h2 { font-size: 1.55rem; }
 .consult-status strong { font-size: 1.02rem; }
 .consult-status small { opacity: .75; }
 .consult-status { text-align: center; justify-items: center; }
+
+/* Botões de versão na consulta, como na administração. */
+.version-switch { display: flex; gap: 8px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+.version-switch-btn { border: 2px solid var(--green); background: #fff; color: var(--green-dark); border-radius: 999px; padding: 9px 18px; font-weight: 800; }
+.version-switch-btn.active { background: var(--green); color: #fff; }
