@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administração — Listas de Selecionados 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding-bottom: 96px; font-family: Arial, sans-serif; background: #f3f6f3; color: #17211b; }
+    body { margin: 0; padding-bottom: 96px; font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; background: #f3f6f3; color: #17211b; }
     header { background: #0e4d30; color: white; padding: 22px 18px; }
     header h1 { margin: 0 0 6px; font-size: 28px; }
     header p { margin: 0; line-height: 1.45; }
@@ -66,6 +67,11 @@
     .metric-prelim { background: #e3ecff; }
     .metric-def { background: #ffe4ec; }
     @media (max-width: 650px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    body { -webkit-font-smoothing: antialiased; }
+    h1 { letter-spacing: -.03em; }
+    input, select { border-radius: 12px; }
+    input:focus, select:focus { outline: none; border-color: #176b45; box-shadow: 0 0 0 4px rgba(23,107,69,.15); }
+    .metric { box-shadow: 0 8px 20px rgba(14,77,48,.08); }
     @media (max-width: 650px) { .edit-grid { grid-template-columns: 1fr; } .actions button { flex: 1 1 45%; } }
   </style>
 </head>

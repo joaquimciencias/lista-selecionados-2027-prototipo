@@ -572,3 +572,17 @@ h1, h2, .version-title { letter-spacing: -.02em; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Reestruturação profissional 22/12/2026 — referência teasted.com
+   (design system, estados vazios/carregando, fluxos mapeados). Cores mantidas. */
+body, button, input, select, textarea { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+body { font-size: 17px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1 { font-weight: 800; letter-spacing: -.03em; }
+h2, h3, .version-title { font-weight: 700; letter-spacing: -.02em; }
+input, select, textarea { border-radius: 12px; transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 4px rgba(23,107,69,.15); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.card { border-radius: 20px; }
+.consult-card { overflow: hidden; border-color: rgba(14,77,48,.12); }
+.tab { border-radius: 16px; }
+::selection { background: var(--yellow); }
