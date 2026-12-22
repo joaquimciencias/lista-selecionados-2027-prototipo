@@ -524,3 +524,8 @@ h2 { font-size: 1.55rem; }
 }
 .shift-options .version.selected { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
 .shift-options .version.selected { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* Faixa amarela só no topo, rola junto com a página. */
+.prototype-banner { position: static; }
+.consult-filters { top: 8px; }
+@media (max-width: 620px) { .consult-filters { top: 8px; } }
