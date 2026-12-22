@@ -344,7 +344,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
       view.classList.toggle("active", view.id === `view-${tab.dataset.view}`);
     });
     const target = tab.dataset.view === "send"
-      ? document.querySelector("#step-school")
+      ? document.querySelector("#photo-tips")
       : document.querySelector("#consult-title");
     if (target) {
       setTimeout(() => {
