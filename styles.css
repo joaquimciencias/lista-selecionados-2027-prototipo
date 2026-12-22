@@ -523,3 +523,4 @@ h2 { font-size: 1.55rem; }
   padding: 12px 10px; font-weight: 700;
 }
 .shift-options .version.selected { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+.shift-options .version.selected { background: var(--green); border-color: var(--green); color: #fff; }
