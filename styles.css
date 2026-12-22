@@ -600,3 +600,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Sucesso do envio: verdinho, centralizado, mesmo formato do aviso. */
 .feedback-success { text-align: center; background: #e6f6ec; color: #0e4d30; border: 2px solid var(--green); border-radius: 14px; padding: 14px 16px; font-weight: 800; animation: cardIn .45s var(--ease) both; }
+
+/* Wireframe 22/12: aguardando em âmbar, verde só para tudo conferido. */
+.consult-status-pending { background: #b7791f !important; }

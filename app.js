@@ -92,7 +92,7 @@ function cardHtml(item) {
       <h3>${escapeHtml(item.school)}</h3>
       <p class="meta">Regional: ${escapeHtml(item.regional)}<br>Turno: ${escapeHtml(item.shift)}<br>Versão: ${escapeHtml(item.version || "Preliminar")}<br>${item.photos.length} foto(s) da lista</p>
       <div class="card-actions">
-        <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">Ver</button>
+        <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>
       </div>
     </article>`;
 }
@@ -107,6 +107,12 @@ function renderConsult() {
     (!shift || item.shift === shift) &&
     (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
   );
+  const prelimCount = approvedSubmissions.filter((i) => (i.version || "Preliminar") === "Preliminar").length;
+  const defCount = approvedSubmissions.filter((i) => i.version === "Definitiva").length;
+  document.querySelectorAll(".version-switch-btn").forEach((btn) => {
+    btn.textContent = btn.dataset.consultVersion === "Preliminar"
+      ? "Preliminares (" + prelimCount + ")" : "Definitivas (" + defCount + ")";
+  });
   document.querySelector("#consult-count").textContent = visible.length === 1
     ? "1 escola encontrada. Toque numa foto para ver grande."
     : visible.length + " escolas encontradas. Toque numa foto para ver grande.";
@@ -150,6 +156,7 @@ async function loadApproved() {
     approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
     const pending = Number(result.pendingCount || 0);
     const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    document.querySelector("#consult-status").classList.toggle("consult-status-pending", pending > 0);
     document.querySelector("#consult-status").innerHTML = pending > 0
       ? "<strong>✓ " + pending + (pending === 1 ? " escola aguardando conferência" : " escolas aguardando conferência") + "</strong>" +
         "<span>Novas listas aparecem aqui depois da aprovação do administrador.</span>" +
