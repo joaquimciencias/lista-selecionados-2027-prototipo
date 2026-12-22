@@ -172,7 +172,7 @@ function validateSubmission_(payload) {
   const regional = cleanText_(payload.regional, 40);
   const school = cleanText_(payload.school, 140);
   const shift = cleanText_(payload.shift, 40);
-  const version = cleanText_(payload.version, 20) || 'Preliminar';
+  const version = cleanText_(payload.version, 20);
   const senderName = cleanText_(payload.senderName, 100);
   const senderPhone = cleanText_(payload.senderPhone, 30).replace(/[^\d+()\- ]/g, '');
 
