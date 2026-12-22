@@ -334,6 +334,10 @@ document.querySelectorAll(".tab").forEach((tab) => {
     document.querySelectorAll(".view").forEach((view) => {
       view.classList.toggle("active", view.id === `view-${tab.dataset.view}`);
     });
+    const target = tab.dataset.view === "send"
+      ? document.querySelector("#step-school")
+      : document.querySelector("#consult-title");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 });
 
