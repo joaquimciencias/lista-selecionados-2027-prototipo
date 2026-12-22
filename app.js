@@ -445,26 +445,46 @@ document.querySelector("#photo-preview").addEventListener("click", (event) => {
   renderPhotoPreview();
 });
 
+
+function warnMissing(message, selector) {
+  const feedback = document.querySelector("#send-feedback");
+  feedback.textContent = "⚠ " + message;
+  feedback.classList.add("feedback-error");
+  document.querySelectorAll(".missing-field").forEach((el) => el.classList.remove("missing-field"));
+  const field = document.querySelector(selector);
+  if (field) {
+    field.classList.add("missing-field");
+    field.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (field.focus) setTimeout(() => field.focus({ preventScroll: true }), 450);
+  }
+}
+
 document.querySelector("#submission-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const feedback = document.querySelector("#send-feedback");
   const button = event.target.querySelector("button[type=submit]");
 
-  if (!selectedVersion) {
-    feedback.textContent = "Escolha a versão da lista: Preliminar ou Definitiva. Sem escolher, o envio não vai.";
-    document.querySelector("#version-options").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!document.querySelector("#regional").value) {
+    warnMissing("Escolha a regional da escola para continuar.", "#regional");
+    return;
+  }
+  if (!document.querySelector("#school").value.trim()) {
+    warnMissing("Escreva o nome da escola para continuar.", "#school");
     return;
   }
   if (!selectedShift) {
-    feedback.textContent = "Toque no turno da lista: Matutino, Vespertino, Os dois ou Não sei.";
-    document.querySelector("#shift-options").scrollIntoView({ behavior: "smooth", block: "center" });
+    warnMissing("Toque no turno da lista: Matutino, Vespertino, Os dois ou Não sei.", "#shift-options");
+    return;
+  }
+  if (!selectedVersion) {
+    warnMissing("Escolha a versão da lista: Preliminar ou Definitiva. Sem escolher, o envio não vai.", "#version-options");
     return;
   }
   if (!selectedPhotos.length) {
-    feedback.textContent = "Escolha pelo menos uma foto da lista antes de enviar.";
-    document.querySelector("#drop-zone").scrollIntoView({ behavior: "smooth", block: "center" });
+    warnMissing("Escolha pelo menos uma foto da lista antes de enviar.", "#drop-zone");
     return;
   }
+  feedback.classList.remove("feedback-error");
   if (!API_URL) {
     feedback.textContent = "O envio real ainda não foi conectado. Esta é só a tela de teste.";
     return;

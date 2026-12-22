@@ -592,3 +592,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-status small { text-align: right; }
 
 .consult-status span { text-align: left; font-weight: 400; }
+
+/* Aviso de campo esquecido: vermelho, destacado, com tremida leve. */
+.feedback-error { text-align: center; background: #fdecea; color: #a42318; border: 2px solid #d92d20; border-radius: 14px; padding: 14px 16px; font-weight: 800; animation: shake .4s var(--ease); }
+.missing-field { outline: 3px solid #d92d20 !important; outline-offset: 3px; border-radius: 14px; animation: shake .4s var(--ease); }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
