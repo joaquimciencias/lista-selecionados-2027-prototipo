@@ -541,3 +541,4 @@ h2 { font-size: 1.55rem; }
 .consult-status { display: grid; gap: 4px; line-height: 1.45; }
 .consult-status strong { font-size: 1.02rem; }
 .consult-status small { opacity: .75; }
+.consult-status { text-align: center; justify-items: center; }
