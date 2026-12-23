@@ -132,7 +132,7 @@ function renderConsult() {
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
     const total = btn.dataset.consultVersion === "Preliminar" ? prelimTotal : defTotal;
     const nome = btn.dataset.consultVersion === "Preliminar" ? "Preliminares" : "Definitivas";
-    btn.innerHTML = '<span class="version-total" title="Total de listas aprovadas">' + String(total).padStart(2, "0") + "</span> " + nome;
+    btn.innerHTML = '<span class="version-total" title="Total de listas aprovadas">total ' + String(total).padStart(2, "0") + "</span> " + nome;
   });
   const onde = regional ? 'em <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = "";
