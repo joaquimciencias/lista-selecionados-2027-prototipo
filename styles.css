@@ -695,3 +695,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   .consult-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .consult-filters input, .consult-filters select, .clear-filters { font-size: .85rem; padding-inline: 2px; }
 }
+
+/* Barra padronizada: mesma altura, Limpar espremido, Regional com espaço. */
+.consult-filters { grid-template-columns: minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1fr) auto; align-items: stretch; }
+.consult-filters label { display: flex; }
+.consult-filters input, .consult-filters select, .clear-filters { height: 44px; min-height: 44px; width: 100%; }
+.clear-filters { width: auto; padding-inline: 8px; }
+@media (max-width: 620px) {
+  .consult-filters { grid-template-columns: minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1fr) auto; }
+}
