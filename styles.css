@@ -768,3 +768,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 .version-total { display: inline-block; min-width: 2em; padding: 2px 8px; border-radius: 999px; background: #fff; color: #0e4d30; font-size: 1.15em; font-weight: 800; line-height: 1.2; vertical-align: middle; box-shadow: inset 0 0 0 1px rgb(14 77 48 / 25%); }
 .version-switch-btn:not(.active) .version-total { background: #dff3e6; }
+
+/* Preliminares/Definitivas organizadas numa linha só. */
+.version-switch { display: flex; flex-wrap: nowrap; gap: 4px; width: min(100%, 560px); margin-inline: auto; }
+.version-switch-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 8px 6px; font-size: .95rem; }
+.version-total { font-size: 1em; padding: 1px 7px; }
+@media (max-width: 480px) { .version-switch-btn { font-size: .85rem; gap: 4px; padding-inline: 4px; } }
