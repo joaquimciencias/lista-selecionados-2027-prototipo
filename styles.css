@@ -749,3 +749,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 @keyframes sucessoPulsa { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .feedback-success { animation: sucessoPulsa .7s ease-in-out 3; }
 @media (prefers-reduced-motion: reduce) { .feedback-success { animation: none; } }
+
+/* Aviso azul literalmente no meio da tela, celular ou computador. */
+@keyframes sucessoCentro { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.05); } }
+.feedback-success {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  z-index: 60; width: min(92vw, 480px); margin: 0;
+  box-shadow: 0 18px 50px rgb(23 33 27 / 30%);
+  animation: sucessoCentro .7s ease-in-out 3;
+}
