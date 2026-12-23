@@ -660,3 +660,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-status strong { font-size: .6rem; }
 .consult-status small { font-size: .5rem; }
 .count-hint { font-weight: 400; }
+
+.consult-status { font-size: .68rem; }
+.consult-status strong { font-size: .72rem; }
+.consult-status small { font-size: .62rem; }
