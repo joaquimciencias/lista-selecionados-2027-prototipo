@@ -675,3 +675,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 @media (max-width: 480px) { .consult-count { font-size: .8rem; padding-inline: 8px; } }
 
 .consult-count { white-space: normal; font-size: .95rem; }
+
+/* Barra de busca legível: sem negrito, centralizada, tamanhos padronizados. */
+.consult-filters label { font-size: 0; }
+.consult-filters input, .consult-filters select, .clear-filters {
+  font-weight: 400; text-align: center; text-align-last: center;
+  font-size: .95rem; min-height: 46px; padding: 8px 6px;
+}
+@media (max-width: 620px) {
+  .consult-filters { grid-template-columns: 1fr 1fr; }
+  .consult-filters .search-box { grid-column: auto; }
+  .clear-filters { width: 100%; }
+}
