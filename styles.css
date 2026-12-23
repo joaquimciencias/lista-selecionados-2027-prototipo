@@ -687,3 +687,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   .consult-filters .search-box { grid-column: auto; }
   .clear-filters { width: 100%; }
 }
+
+/* Barra objetiva numa linha só: Escola, Regional, Turno, Limpar. */
+.consult-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.consult-filters input, .consult-filters select, .clear-filters { font-size: .9rem; min-height: 44px; }
+@media (max-width: 620px) {
+  .consult-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .consult-filters input, .consult-filters select, .clear-filters { font-size: .85rem; padding-inline: 2px; }
+}
