@@ -637,3 +637,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 #consult-list .consult-card { height: 100%; display: flex; flex-direction: column; }
 .school-name { height: 2.6rem; min-height: 2.6rem; overflow: hidden; }
 #consult-list .card-actions { margin-top: auto; }
+
+/* Volta: nome sem altura fixa, nada cortado no celular. */
+.school-name { height: auto; min-height: 2.3em; overflow: visible; }
