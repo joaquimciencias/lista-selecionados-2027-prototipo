@@ -745,3 +745,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-filters > button { background: #e3ecff; color: #1d4e89; }
 
 .feedback-success { background: #e3ecff; color: #1d4e89; border-color: #2563eb; }
+
+@keyframes sucessoPulsa { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.feedback-success { animation: sucessoPulsa .7s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { .feedback-success { animation: none; } }
