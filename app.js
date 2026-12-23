@@ -5,6 +5,7 @@ let selectedVersion = "";
 let consultVersion = "Preliminar";
 let selectedPhotos = [];
 let approvedSubmissions = [];
+let groupedGalleryItems = [];
 let galleryPhotos = [];
 let galleryIndex = 0;
 let galleryHistoryPushed = false;
@@ -110,6 +111,20 @@ function renderConsult() {
     (!shift || item.shift === shift) &&
     (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
   );
+  // Junta envios da mesma escola/regional/versão (ex.: matutino de uma
+  // pessoa e vespertino de outra) num cartão só, com todas as fotos.
+  const groupedMap = new Map();
+  for (const item of visible) {
+    const key = normalize(item.school) + "|" + item.regional + "|" + (item.version || "Preliminar");
+    if (!groupedMap.has(key)) groupedMap.set(key, { ...item, photos: [...item.photos], shifts: [item.shift] });
+    else { const g = groupedMap.get(key); g.photos.push(...item.photos); if (!g.shifts.includes(item.shift)) g.shifts.push(item.shift); }
+  }
+  const grouped = [...groupedMap.values()].map((g) => ({
+    ...g,
+    shift: (g.shifts.includes("Matutino e vespertino") || (g.shifts.includes("Matutino") && g.shifts.includes("Vespertino")))
+      ? "Matutino e vespertino" : g.shifts.join(" e "),
+  }));
+  groupedGalleryItems = grouped;
   const prelimCount = approvedSubmissions.filter((i) => (i.version || "Preliminar") === "Preliminar").length;
   const defCount = approvedSubmissions.filter((i) => i.version === "Definitiva").length;
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
@@ -118,15 +133,15 @@ function renderConsult() {
   });
   const onde = regional ? 'em <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = "";
-  document.querySelector("#consult-count").innerHTML = visible.length === 0
+  document.querySelector("#consult-count").innerHTML = grouped.length === 0
     ? '<strong class="count-alert">Nenhuma</strong> escola ' + onde + "."
-    : '<strong class="count-alert">' + String(visible.length).padStart(2, "0") + "</strong>" + (visible.length === 1 ? " escola " : " escolas ") + onde + ".";
+    : '<strong class="count-alert">' + String(grouped.length).padStart(2, "0") + "</strong>" + (grouped.length === 1 ? " escola " : " escolas ") + onde + ".";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${regional || "Todas as regionais"})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";
-  document.querySelector("#consult-list").innerHTML = visible.length
-    ? section("Listas preliminares", visible.filter((i) => (i.version || "Preliminar") === "Preliminar")) +
-      section("Listas definitivas", visible.filter((i) => i.version === "Definitiva"))
+  document.querySelector("#consult-list").innerHTML = grouped.length
+    ? section("Listas preliminares", grouped.filter((i) => (i.version || "Preliminar") === "Preliminar")) +
+      section("Listas definitivas", grouped.filter((i) => i.version === "Definitiva"))
     : '<div class="consult-empty"><strong>Nenhuma escola encontrada.</strong><p>Confira o nome digitado ou toque em Limpar para ver todas as escolas aprovadas.</p></div>';
   updateDuplicateWarning();
 }
@@ -320,7 +335,7 @@ async function submitToBackend(payload, onProgress) {
 }
 
 function openGallery(id, index) {
-  const item = approvedSubmissions.find((entry) => String(entry.id) === String(id));
+  const item = groupedGalleryItems.find((entry) => String(entry.id) === String(id)) || approvedSubmissions.find((entry) => String(entry.id) === String(id));
   if (!item) return;
   galleryPhotos = item.photos;
   galleryIndex = Math.min(Math.max(Number(index) || 0, 0), galleryPhotos.length - 1);
