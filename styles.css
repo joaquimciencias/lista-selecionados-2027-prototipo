@@ -603,3 +603,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Wireframe 22/12: aguardando em âmbar, verde só para tudo conferido. */
 .consult-status-pending { background: #b7791f !important; }
+
+/* Cartão: regional, turno e versão como pílulas. */
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }

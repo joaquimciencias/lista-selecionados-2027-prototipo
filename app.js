@@ -88,9 +88,12 @@ function cardHtml(item) {
   return `
     <article class="card consult-card">
       <div class="thumb-row">${thumbs}</div>
-      <span class="status">Lista aprovada</span>
       <h3>${escapeHtml(item.school)}</h3>
-      <p class="meta">Regional: ${escapeHtml(item.regional)}<br>Turno: ${escapeHtml(item.shift)}<br>Versão: ${escapeHtml(item.version || "Preliminar")}<br>${item.photos.length} foto(s) da lista</p>
+      <div class="pills">
+        <span class="status">${escapeHtml(item.regional)}</span>
+        <span class="status">${escapeHtml(item.shift)}</span>
+        <span class="status">${escapeHtml(item.version || "Preliminar")}</span>
+      </div>
       <div class="card-actions">
         <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>
       </div>
