@@ -725,3 +725,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   padding: 0 4px; appearance: none; -webkit-appearance: none;
 }
 .consult-filters > button { width: auto; padding: 0 10px; cursor: pointer; }
+
+.consult-filters > button { display: flex; align-items: center; justify-content: center; line-height: 1; text-align: center; }
