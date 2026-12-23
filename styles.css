@@ -654,3 +654,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-count { text-align: center; background: #eef4f0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px auto; width: fit-content; max-width: 100%; font-weight: 700; color: var(--green-dark); }
 
 .count-alert { color: #c81e1e; }
+
+/* Aviso de conferência bem pequenininho; atenção fica no que está embaixo. */
+.consult-status { font-size: .55rem; line-height: 1.35; padding: 8px 10px; }
+.consult-status strong { font-size: .6rem; }
+.consult-status small { font-size: .5rem; }
+.count-hint { font-weight: 400; }

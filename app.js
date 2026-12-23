@@ -120,7 +120,7 @@ function renderConsult() {
   const versaoTxt = consultVersion === "Definitiva" ? "com lista definitiva aprovada" : "com lista preliminar aprovada";
   document.querySelector("#consult-count").innerHTML = visible.length === 0
     ? '<strong class="count-alert">Nenhuma</strong> escola ' + versaoTxt + " " + onde + "."
-    : '<strong class="count-alert">' + String(visible.length).padStart(2, "0") + "</strong>" + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
+    : '<strong class="count-alert">' + String(visible.length).padStart(2, "0") + "</strong>" + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". <span class='count-hint'>Toque numa foto para ver grande.</span>";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${regional || "Todas as regionais"})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";
