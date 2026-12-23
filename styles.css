@@ -626,3 +626,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .pills { display: grid; grid-template-columns: 1fr 1fr; }
 .pills .status { flex: none; }
 .pills .status:last-child { grid-column: 1 / -1; }
+
+/* Mobile: pílulas uma embaixo da outra. Desktop mantém duas + versão. */
+@media (max-width: 899px) {
+  .pills { grid-template-columns: 1fr; }
+  .pills .status:last-child { grid-column: auto; }
+}
