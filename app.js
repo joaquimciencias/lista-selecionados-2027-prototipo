@@ -116,11 +116,11 @@ function renderConsult() {
     btn.textContent = btn.dataset.consultVersion === "Preliminar"
       ? "Preliminares (" + String(prelimCount).padStart(2, "0") + ")" : "Definitivas (" + String(defCount).padStart(2, "0") + ")";
   });
-  const onde = regional ? "na regional " + regional : "em todas as regionais";
+  const onde = regional ? 'na regional <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = consultVersion === "Definitiva" ? "com lista definitiva aprovada" : "com lista preliminar aprovada";
-  document.querySelector("#consult-count").textContent = visible.length === 0
-    ? "Nenhuma escola " + versaoTxt + " " + onde + "."
-    : String(visible.length).padStart(2, "0") + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
+  document.querySelector("#consult-count").innerHTML = visible.length === 0
+    ? '<strong class="count-alert">Nenhuma</strong> escola ' + versaoTxt + " " + onde + "."
+    : '<strong class="count-alert">' + String(visible.length).padStart(2, "0") + "</strong>" + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${regional || "Todas as regionais"})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";

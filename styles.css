@@ -652,3 +652,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Contagem num retangulozinho centralizado. */
 .consult-count { text-align: center; background: #eef4f0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px auto; width: fit-content; max-width: 100%; font-weight: 700; color: var(--green-dark); }
+
+.count-alert { color: #c81e1e; }
