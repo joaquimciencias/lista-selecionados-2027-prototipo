@@ -737,3 +737,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 @media (prefers-reduced-motion: reduce) { .consult-filters > input { animation: none; } }
 
 .consult-filters > button { background: #1e40af; color: #fff; }
+
+.consult-filters > button { background: #3b82f6; }
