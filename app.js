@@ -90,9 +90,9 @@ function cardHtml(item) {
       <div class="thumb-row">${thumbs}</div>
       <h3>${escapeHtml(item.school)}</h3>
       <div class="pills">
-        <span class="status">${escapeHtml(item.regional)}</span>
-        <span class="status">${escapeHtml(item.shift)}</span>
-        <span class="status">${escapeHtml(item.version || "Preliminar")}</span>
+        <span class="status pill-regional">${escapeHtml(item.regional)}</span>
+        <span class="status pill-turno">${escapeHtml(item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift)}</span>
+        <span class="status ${(item.version || "Preliminar") === "Definitiva" ? "pill-definitiva" : "pill-preliminar"}">${escapeHtml(item.version || "Preliminar")}</span>
       </div>
       <div class="card-actions">
         <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>

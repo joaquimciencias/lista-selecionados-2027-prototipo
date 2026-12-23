@@ -606,3 +606,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Cartão: regional, turno e versão como pílulas. */
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+
+.pill-regional { background: #dff3e6; color: #0e4d30; }
+.pill-turno { background: #e3ecff; color: #1d4e89; }
+.pill-preliminar { background: #fff3cf; color: #7a5410; }
+.pill-definitiva { background: #ffe4ec; color: #8f1d3f; }
