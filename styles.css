@@ -788,3 +788,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .version-name { flex: 1; text-align: center; font-size: clamp(1.05rem, 4.6vw, 1.35rem); font-weight: 800; letter-spacing: .01em; }
 
 .consult-filters { background: #eaf1ff; border: 1px solid #b9cdf5; box-shadow: 0 4px 14px rgb(37 99 235 / 14%); padding: 8px; }
+
+.consult-filters > button.clear-filters { background: #1d4e89; color: #fff; font-weight: 700; border-color: #123a68; }
