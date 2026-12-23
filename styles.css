@@ -640,3 +640,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Volta: nome sem altura fixa, nada cortado no celular. */
 .school-name { height: auto; min-height: 2.3em; overflow: visible; }
+
+/* Preliminares/Definitivas sempre numa linha só, também no celular. */
+.version-switch { flex-wrap: nowrap; max-width: 100%; }
+.version-switch-btn { white-space: nowrap; padding-inline: 14px; }
+@media (max-width: 480px) { .version-switch-btn { padding-inline: 10px; font-size: .95rem; } }
