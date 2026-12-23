@@ -645,3 +645,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .version-switch { flex-wrap: nowrap; max-width: 100%; }
 .version-switch-btn { white-space: nowrap; padding-inline: 14px; }
 @media (max-width: 480px) { .version-switch-btn { padding-inline: 10px; font-size: .95rem; } }
+
+/* Aviso discreto: fundo clarinho, sem chamar atenção demais. */
+.consult-status { background: #e9f6ee; color: #14532d; border: 1px solid #bfe3cd; }
+.consult-status-pending { background: #fdf3dd !important; color: #6b4e12; border-color: #f0dcab; }
