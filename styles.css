@@ -735,3 +735,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-filters > input:placeholder-shown { animation: escolaPulsa 1.6s ease-in-out infinite; }
 .consult-filters > input:focus { animation: none; }
 @media (prefers-reduced-motion: reduce) { .consult-filters > input { animation: none; } }
+
+.consult-filters > button { background: #1e40af; color: #fff; }
