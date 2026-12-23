@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Protótipo — Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261222-2335">
+  <link rel="stylesheet" href="styles.css?v=20261222-2340">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -122,34 +122,25 @@
         <button type="button" id="refresh-consult" class="refresh-consult">Atualizar</button>
       </div>
       <p id="consult-status" class="consult-status" aria-live="polite"></p>
-      <div class="filters consult-filters">
-        <label class="search-box">
-          Buscar pelo nome da escola
-          <input id="search" type="search" placeholder="Escola" autocomplete="off">
-        </label>
-        <label>
-          Regional da escola
-          <select id="filter-regional">
-            <option value="">Regional</option>
-            <option>Planaltina</option>
-            <option>Sobradinho</option>
-            <option>Ceilândia</option>
-            <option>Taguatinga</option>
-            <option>Gama</option>
-            <option>Plano Piloto</option>
-            <option>Outra</option>
-          </select>
-        </label>
-        <label>
-          Turno da lista
-          <select id="filter-shift">
-            <option value="">Turno</option>
-            <option>Matutino</option>
-            <option>Vespertino</option>
-            <option>Matutino e vespertino</option>
-            <option>Não sei</option>
-          </select>
-        </label>
+      <div class="consult-filters">
+        <input id="search" type="search" placeholder="Escola" autocomplete="off" aria-label="Buscar pelo nome da escola">
+        <select id="filter-regional" aria-label="Regional da escola">
+          <option value="">Regional</option>
+          <option>Planaltina</option>
+          <option>Sobradinho</option>
+          <option>Ceilândia</option>
+          <option>Taguatinga</option>
+          <option>Gama</option>
+          <option>Plano Piloto</option>
+          <option>Outra</option>
+        </select>
+        <select id="filter-shift" aria-label="Turno da lista">
+          <option value="">Turno</option>
+          <option>Matutino</option>
+          <option>Vespertino</option>
+          <option>Matutino e vespertino</option>
+          <option>Não sei</option>
+        </select>
         <button type="button" id="clear-filters" class="clear-filters">Limpar</button>
       </div>
       <div class="version-switch" role="group" aria-label="Versão da lista">
@@ -186,6 +177,6 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261222-2335"></script>
+  <script src="app.js?v=20261222-2340"></script>
 </body>
 </html>
