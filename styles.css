@@ -774,3 +774,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .version-switch-btn { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 8px 6px; font-size: .95rem; }
 .version-total { font-size: 1em; padding: 1px 7px; }
 @media (max-width: 480px) { .version-switch-btn { font-size: .85rem; gap: 4px; padding-inline: 4px; } }
+
+.version-switch-btn { flex-direction: column; gap: 3px; }
+.version-name { white-space: nowrap; line-height: 1.1; }
