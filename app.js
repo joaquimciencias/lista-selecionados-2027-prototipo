@@ -116,9 +116,10 @@ function renderConsult() {
     btn.textContent = btn.dataset.consultVersion === "Preliminar"
       ? "Preliminares (" + String(prelimCount).padStart(2, "0") + ")" : "Definitivas (" + String(defCount).padStart(2, "0") + ")";
   });
-  document.querySelector("#consult-count").textContent = visible.length === 1
-    ? "01 escola encontrada. Toque numa foto para ver grande."
-    : String(visible.length).padStart(2, "0") + " escolas encontradas. Toque numa foto para ver grande.";
+  const onde = regional ? "na regional " + regional : "em todas as regionais";
+  const versaoTxt = consultVersion === "Definitiva" ? "com lista definitiva aprovada" : "com lista preliminar aprovada";
+  document.querySelector("#consult-count").textContent =
+    String(visible.length).padStart(2, "0") + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${items.length})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";

@@ -649,3 +649,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 /* Aviso discreto: fundo clarinho, sem chamar atenção demais. */
 .consult-status { background: #e9f6ee; color: #14532d; border: 1px solid #bfe3cd; }
 .consult-status-pending { background: #fdf3dd !important; color: #6b4e12; border-color: #f0dcab; }
+
+/* Contagem num retangulozinho centralizado. */
+.consult-count { text-align: center; background: #eef4f0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 10px auto; width: fit-content; max-width: 100%; font-weight: 700; color: var(--green-dark); }
