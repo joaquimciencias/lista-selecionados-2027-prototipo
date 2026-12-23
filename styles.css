@@ -666,3 +666,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-status small { font-size: .62rem; }
 
 .count-hint { display: block; font-style: italic; margin-top: 2px; }
+
+/* Respiro entre o aviso amarelinho e a barrinha de busca. */
+.consult-status { margin-bottom: 14px; }
+.consult-filters { margin-top: 14px; }
