@@ -790,3 +790,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-filters { background: #eaf1ff; border: 1px solid #b9cdf5; box-shadow: 0 4px 14px rgb(37 99 235 / 14%); padding: 8px; }
 
 .consult-filters > button.clear-filters { background: #1d4e89; color: #fff; font-weight: 700; border-color: #123a68; }
+
+.version-switch { width: min(100%, 560px); }
+.version-switch-btn { padding: 8px 6px; }
+.version-name { flex: none; font-size: .95rem; font-weight: 700; }
+@media (max-width: 480px) { .version-name { font-size: .85rem; } }
