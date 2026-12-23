@@ -739,3 +739,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-filters > button { background: #1e40af; color: #fff; }
 
 .consult-filters > button { background: #3b82f6; }
+
+.consult-filters > button { background: #bfdbfe; color: #1e3a8a; }
+
+.consult-filters > button { background: #e3ecff; color: #1d4e89; }
