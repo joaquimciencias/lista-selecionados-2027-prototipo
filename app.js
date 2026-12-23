@@ -88,7 +88,7 @@ function cardHtml(item) {
   return `
     <article class="card consult-card">
       <div class="thumb-row">${thumbs}</div>
-      <h3>${escapeHtml(item.school)}</h3>
+      <h3 class="school-name" style="font-size:${item.school.length > 34 ? "0.95rem" : item.school.length > 26 ? "1.1rem" : item.school.length > 18 ? "1.25rem" : "1.4rem"}">${escapeHtml(item.school)}</h3>
       <div class="pills">
         <span class="status pill-regional">${escapeHtml(item.regional)}</span>
         <span class="status pill-turno">${escapeHtml(item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift)}</span>
