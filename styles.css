@@ -621,3 +621,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Nome inteiro, no máximo duas linhas, sem reticências. */
 .school-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; }
+
+/* Pílulas padronizadas: regional e turno lado a lado, versão grande embaixo. */
+.pills { display: grid; grid-template-columns: 1fr 1fr; }
+.pills .status { flex: none; }
+.pills .status:last-child { grid-column: 1 / -1; }
