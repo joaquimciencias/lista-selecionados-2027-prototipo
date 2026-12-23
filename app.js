@@ -114,11 +114,11 @@ function renderConsult() {
   const defCount = approvedSubmissions.filter((i) => i.version === "Definitiva").length;
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
     btn.textContent = btn.dataset.consultVersion === "Preliminar"
-      ? "Preliminares (" + prelimCount + ")" : "Definitivas (" + defCount + ")";
+      ? "Preliminares (" + String(prelimCount).padStart(2, "0") + ")" : "Definitivas (" + String(defCount).padStart(2, "0") + ")";
   });
   document.querySelector("#consult-count").textContent = visible.length === 1
-    ? "1 escola encontrada. Toque numa foto para ver grande."
-    : visible.length + " escolas encontradas. Toque numa foto para ver grande.";
+    ? "01 escola encontrada. Toque numa foto para ver grande."
+    : String(visible.length).padStart(2, "0") + " escolas encontradas. Toque numa foto para ver grande.";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${items.length})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";
