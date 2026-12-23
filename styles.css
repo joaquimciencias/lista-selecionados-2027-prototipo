@@ -704,3 +704,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 @media (max-width: 620px) {
   .consult-filters { grid-template-columns: minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1fr) auto; }
 }
+
+/* Alinhamento literal da barra: todos na mesma linha horizontal. */
+.consult-filters { align-items: stretch; }
+.consult-filters label { margin: 0; padding: 0; line-height: 0; display: flex; align-items: stretch; }
+.consult-filters input, .consult-filters select, .clear-filters { margin: 0; align-self: stretch; box-sizing: border-box; }
