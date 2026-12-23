@@ -670,3 +670,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 /* Respiro entre o aviso amarelinho e a barrinha de busca. */
 .consult-status { margin-bottom: 14px; }
 .consult-filters { margin-top: 14px; }
+
+.consult-count { white-space: nowrap; font-size: .92rem; }
+@media (max-width: 480px) { .consult-count { font-size: .8rem; padding-inline: 8px; } }
