@@ -121,7 +121,7 @@ function renderConsult() {
   document.querySelector("#consult-count").textContent =
     String(visible.length).padStart(2, "0") + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
   const section = (title, items) => items.length
-    ? `<section class="version-section"><h3 class="version-title">${title} (${items.length})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
+    ? `<section class="version-section"><h3 class="version-title">${title} (${regional || "Todas as regionais"})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";
   document.querySelector("#consult-list").innerHTML = visible.length
     ? section("Listas preliminares", visible.filter((i) => (i.version || "Preliminar") === "Preliminar")) +
