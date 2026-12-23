@@ -765,3 +765,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   width: auto; margin: 14px 0 0; box-shadow: none;
   animation: sucessoPulsa .7s ease-in-out 3;
 }
+
+.version-total { display: inline-block; min-width: 2em; padding: 2px 8px; border-radius: 999px; background: #fff; color: #0e4d30; font-size: 1.15em; font-weight: 800; line-height: 1.2; vertical-align: middle; box-shadow: inset 0 0 0 1px rgb(14 77 48 / 25%); }
+.version-switch-btn:not(.active) .version-total { background: #dff3e6; }

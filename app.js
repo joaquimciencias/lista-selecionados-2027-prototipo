@@ -130,9 +130,9 @@ function renderConsult() {
   const prelimTotal = approvedSubmissions.filter((i) => (i.version || "Preliminar") === "Preliminar").length;
   const defTotal = approvedSubmissions.filter((i) => i.version === "Definitiva").length;
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
-    btn.textContent = btn.dataset.consultVersion === "Preliminar"
-      ? "Preliminares · total " + String(prelimTotal).padStart(2, "0")
-      : "Definitivas · total " + String(defTotal).padStart(2, "0");
+    const total = btn.dataset.consultVersion === "Preliminar" ? prelimTotal : defTotal;
+    const nome = btn.dataset.consultVersion === "Preliminar" ? "Preliminares" : "Definitivas";
+    btn.innerHTML = '<span class="version-total" title="Total de listas aprovadas">' + String(total).padStart(2, "0") + "</span> " + nome;
   });
   const onde = regional ? 'em <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = "";
