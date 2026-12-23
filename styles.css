@@ -729,3 +729,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 .consult-filters > button { display: flex; align-items: center; justify-content: center; line-height: 1; text-align: center; }
 
 .consult-filters > input, .consult-filters > select, .consult-filters > button { border: 2px solid #2563eb; }
+
+/* Escola pulsando para mostrar que ali pode escrever. */
+@keyframes escolaPulsa { 0%,100% { box-shadow: 0 0 0 0 rgb(37 99 235 / 0%); } 50% { box-shadow: 0 0 0 5px rgb(37 99 235 / 35%); } }
+.consult-filters > input:placeholder-shown { animation: escolaPulsa 1.6s ease-in-out infinite; }
+.consult-filters > input:focus { animation: none; }
+@media (prefers-reduced-motion: reduce) { .consult-filters > input { animation: none; } }
