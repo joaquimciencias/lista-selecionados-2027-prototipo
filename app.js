@@ -1,3 +1,5 @@
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.scrollTo(0, 0);
 const API_URL = String(window.LISTAS_CONFIG?.API_URL || "").trim();
 const startedAt = Date.now();
 let selectedShift = "";
