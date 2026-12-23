@@ -566,7 +566,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     feedback.textContent = "✓ " + (result.message || "Fotos enviadas para conferência.");
     feedback.classList.remove("feedback-error");
     feedback.classList.add("feedback-success");
-    smoothCenter(feedback);
+    setTimeout(() => { feedback.classList.remove("feedback-success"); feedback.textContent = ""; }, 8000);
   } catch (error) {
     feedback.textContent = "⚠ Não consegui enviar: " + error.message;
     feedback.classList.remove("feedback-success");
