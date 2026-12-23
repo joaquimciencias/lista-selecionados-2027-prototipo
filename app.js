@@ -473,6 +473,20 @@ document.querySelector("#photo-preview").addEventListener("click", (event) => {
 });
 
 
+
+function smoothCenter(el) {
+  const rect = el.getBoundingClientRect();
+  const target = window.scrollY + rect.top - (window.innerHeight - rect.height) / 2;
+  const start = window.scrollY, diff = target - start, t0 = performance.now(), dur = 700;
+  function step(t) {
+    const k = Math.min((t - t0) / dur, 1);
+    const ease = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+    window.scrollTo(0, start + diff * ease);
+    if (k < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 function warnMissing(message, selector) {
   const feedback = document.querySelector("#send-feedback");
   feedback.textContent = "⚠ " + message;
@@ -481,7 +495,7 @@ function warnMissing(message, selector) {
   const field = document.querySelector(selector);
   if (field) {
     field.classList.add("missing-field");
-    field.scrollIntoView({ behavior: "smooth", block: "center" });
+    smoothCenter(field);
     if (field.focus) setTimeout(() => field.focus({ preventScroll: true }), 450);
   }
 }
@@ -552,7 +566,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     feedback.textContent = "✓ " + (result.message || "Fotos enviadas para conferência.");
     feedback.classList.remove("feedback-error");
     feedback.classList.add("feedback-success");
-    feedback.scrollIntoView({ behavior: "smooth", block: "center" });
+    smoothCenter(feedback);
   } catch (error) {
     feedback.textContent = "⚠ Não consegui enviar: " + error.message;
     feedback.classList.remove("feedback-success");
