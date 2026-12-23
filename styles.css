@@ -614,3 +614,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
 
 /* Nome da escola sempre numa linha só, fonte encolhe se o nome for grande. */
 .school-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Pílulas centralizadas e uniformes, sem espaço branco sobrando. */
+.pills { justify-content: center; }
+.pills .status { flex: 1 1 0; text-align: center; white-space: nowrap; padding-inline: 4px; }
