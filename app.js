@@ -118,8 +118,9 @@ function renderConsult() {
   });
   const onde = regional ? "na regional " + regional : "em todas as regionais";
   const versaoTxt = consultVersion === "Definitiva" ? "com lista definitiva aprovada" : "com lista preliminar aprovada";
-  document.querySelector("#consult-count").textContent =
-    String(visible.length).padStart(2, "0") + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
+  document.querySelector("#consult-count").textContent = visible.length === 0
+    ? "Nenhuma escola " + versaoTxt + " " + onde + "."
+    : String(visible.length).padStart(2, "0") + (visible.length === 1 ? " escola " : " escolas ") + versaoTxt + " " + onde + ". Toque numa foto para ver grande.";
   const section = (title, items) => items.length
     ? `<section class="version-section"><h3 class="version-title">${title} (${regional || "Todas as regionais"})</h3><div class="version-grid">${items.map(cardHtml).join("")}</div></section>`
     : "";
