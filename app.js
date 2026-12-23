@@ -127,8 +127,9 @@ function renderConsult() {
       ? "Matutino e vespertino" : g.shifts.join(" e "),
   }));
   groupedGalleryItems = grouped;
-  const prelimTotal = approvedSubmissions.filter((i) => (i.version || "Preliminar") === "Preliminar").length;
-  const defTotal = approvedSubmissions.filter((i) => i.version === "Definitiva").length;
+  const escolasUnicas = (versao) => new Set(approvedSubmissions.filter((i) => (i.version || "Preliminar") === versao).map((i) => normalize(i.school) + "|" + i.regional)).size;
+  const prelimTotal = escolasUnicas("Preliminar");
+  const defTotal = escolasUnicas("Definitiva");
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
     const total = btn.dataset.consultVersion === "Preliminar" ? prelimTotal : defTotal;
     const nome = btn.dataset.consultVersion === "Preliminar" ? "Preliminares" : "Definitivas";
