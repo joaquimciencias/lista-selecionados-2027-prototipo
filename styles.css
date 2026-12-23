@@ -632,3 +632,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--yellow); outlin
   .pills { grid-template-columns: 1fr; }
   .pills .status:last-child { grid-column: auto; }
 }
+
+/* Cartões todos do mesmo tamanho; só a letra do nome se adapta. */
+#consult-list .consult-card { height: 100%; display: flex; flex-direction: column; }
+.school-name { height: 2.6rem; min-height: 2.6rem; overflow: hidden; }
+#consult-list .card-actions { margin-top: auto; }
