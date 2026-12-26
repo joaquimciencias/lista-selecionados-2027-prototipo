@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226-2510">
+  <link rel="stylesheet" href="styles.css?v=20261226-2520">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -133,7 +133,7 @@
         <div>
           <h2 id="consult-title">Escolas com lista aprovada</h2>
           <p class="consult-subtitle">Toque numa foto para ver a lista grande e conferir seu nome</p>
-          <p class="version-help"><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final.</p>
+          <p class="version-help"><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final. Quando a definitiva de uma escola sai, a preliminar dela sai da consulta.</p>
         </div>
         <button type="button" id="refresh-consult" class="refresh-consult">Atualizar</button>
       </div>
@@ -176,6 +176,20 @@
       <p class="consult-help">Não achou sua escola? Ela pode ainda não ter sido enviada ou aprovada. Confira a ortografia, limpe a busca para ver todas, ou pergunte no grupo.</p>
     </section>
 
+    <section id="report-section" class="report-section" aria-labelledby="report-title">
+      <h2 id="report-title">Viu algo errado? Avise aqui</h2>
+      <p>Foto errada, escola com nome trocado, lista que não é daquela escola ou qualquer sugestão: escreva aqui. <strong>Não precisa colocar seu nome nem WhatsApp.</strong> Só o administrador vê o aviso.</p>
+      <form id="report-form" novalidate>
+        <label class="honeypot" aria-hidden="true">Não preencha este campo<input id="report-website" type="text" tabindex="-1" autocomplete="off"></label>
+        <label>
+          Seu aviso
+          <textarea id="report-text" rows="3" maxlength="500" placeholder="Ex.: a foto da EC 01 de Planaltina está cortada / o nome da escola X está errado"></textarea>
+        </label>
+        <button class="primary-button" id="report-button" type="submit">Enviar aviso</button>
+        <p id="report-feedback" class="feedback" aria-live="polite"></p>
+      </form>
+    </section>
+
   </main>
 
   <div id="gallery" class="gallery" hidden role="dialog" aria-modal="true" aria-label="Fotos da lista">
@@ -198,11 +212,11 @@
   </div>
 
   <footer>
-    <p><strong>Sistema voluntário e não oficial</strong>, organizado pelo administrador do grupo para facilitar a consulta. As fotos enviadas ficam privadas até a conferência; só listas aprovadas aparecem aqui e podem ser vistas e baixadas por quem tiver o link. Não envie documentos pessoais. As fotos ficam guardadas enquanto forem úteis para esta seleção e podem ser removidas pelo administrador. Achou algo errado ou quer pedir correção/remoção? Fale com o administrador no privado.</p>
+    <p><strong>Sistema voluntário e não oficial</strong>, organizado pelo administrador do grupo para facilitar a consulta. As fotos enviadas ficam privadas até a conferência; só listas aprovadas aparecem aqui e podem ser vistas e baixadas por quem tiver o link. Não envie documentos pessoais. As fotos serão apagadas depois de 30 dias e podem ser removidas antes pelo administrador. Achou algo errado ou quer pedir correção/remoção? Use a seção “Viu algo errado? Avise aqui”, aqui nesta página.</p>
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="escolas.js?v=20261226-2510"></script>
-  <script src="app.js?v=20261226-2510"></script>
+  <script src="escolas.js?v=20261226-2520"></script>
+  <script src="app.js?v=20261226-2520"></script>
 </body>
 </html>

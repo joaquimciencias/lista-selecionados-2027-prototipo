@@ -143,3 +143,14 @@ Apps Script **não** atualiza sozinho pelo GitHub. Para cada projeto alterado:
 5. Envio fictício fica aguardando e fora da consulta; aprovar aparece na consulta; recusar/duplicada some; apagar remove.
 6. Testar pausar/reabrir envios e conferir o aviso na página pública.
 7. Limpar os testes e conferir pastas/planilha privadas no Drive.
+
+## Decisões de Joaquim (26/12/2026)
+
+1. **Segundo responsável:** será só Joaquim. Risco aceito e registrado: se ele ficar indisponível no pico, ninguém aprova/corrige até ele voltar. Nenhum acesso extra foi criado.
+2. **Retenção:** o site informa que as fotos serão apagadas depois de 30 dias. **Nenhuma exclusão automática está configurada** — apagar continua manual, quando ele decidir.
+3. **Preliminar x Definitiva:** na consulta pública, a Preliminar de uma escola some somente quando a Definitiva da mesma escola+regional já está aprovada. Escola só com preliminar continua aparecendo. Totais dos botões e contagem refletem o que a pessoa vê. Na administração nada some.
+4. **Avisos/correção:** seção pública "Viu algo errado? Avise aqui" (texto curto, até 500 caracteres, **sem nome nem WhatsApp**). O aviso vai para a aba privada `Avisos` da planilha e aparece na seção **Avisos do público** da administração, com data, marcar como resolvido/reabrir/apagar. Anti-spam: campo invisível, tempo mínimo, limite por aparelho (5/h) e global. Aviso nunca aparece publicamente.
+5. **Apelidos no catálogo:** Centrinho, Paroquial, Centrão, Ginásio e Chicão, só com correspondência confirmada em fonte pública (ver `CATALOGO-FONTES.md`). A busca do envio e da consulta reconhece o apelido.
+6. **Limpeza de testes/piloto:** Joaquim vai avisar. Nada foi apagado.
+
+Deploy desta rodada: colar `apps-script/publico/Code.gs` no projeto público e `apps-script/administrador/Code.gs` + `Admin.html` no projeto de administração, cada um como **nova versão da implantação existente** (público: executar como ele, acesso Qualquer pessoa; administração: executar como ele, acesso Somente eu). Até o deploy do público, a seção de avisos mostra erro ao enviar; o restante da página já funciona.

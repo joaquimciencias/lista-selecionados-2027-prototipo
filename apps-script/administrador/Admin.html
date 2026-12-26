@@ -83,7 +83,7 @@
   <header>
     <h1>Administração das listas</h1>
     <p>Área privada do administrador. Só envio aprovado aparece na consulta pública. Corrigir nome, regional ou turno aqui atualiza a consulta pública na hora.</p>
-    <span class="version">Administração v3 · 26/12/2026</span>
+    <span class="version">Administração v3.1 · 26/12/2026</span>
   </header>
 
   <main>
@@ -115,6 +115,11 @@
       <button class="tab version-tab" data-version-filter="Definitiva" type="button">Definitivas</button>
     </nav>
     <section id="list"><p class="message">Carregando envios…</p></section>
+    <section id="reports" aria-label="Avisos do público">
+      <h2 style="margin:26px 0 4px">Avisos do público <span id="reports-count"></span></h2>
+      <p class="meta">Mensagens da seção “Viu algo errado? Avise aqui” da página pública. Sem nome nem WhatsApp de quem avisou. Só você vê.</p>
+      <div id="reports-list"><p class="message">Carregando avisos…</p></div>
+    </section>
   </main>
 
   <div class="status-bar" id="status-bar" role="status" aria-live="polite">
@@ -448,7 +453,50 @@
       }).withFailureHandler(showError).setSubmissionsPaused(next);
     });
 
+    // Avisos do público
+    function loadReports() {
+      google.script.run.withSuccessHandler(function (reports) {
+        reports = reports || [];
+        const novos = reports.filter(function (r) { return r.status === 'novo'; }).length;
+        document.getElementById('reports-count').textContent = novos ? '(' + novos + ' novo(s))' : '';
+        document.getElementById('reports-list').innerHTML = reports.length
+          ? reports.map(function (r) {
+              return '<article class="card"><span class="status' + (r.status === 'resolvido' ? ' approved' : '') + '">' +
+                (r.status === 'resolvido' ? 'Resolvido' : 'Novo') + '</span>' +
+                '<p class="meta" style="margin-top:8px">' + escapeHtml(formatDate(r.createdAt)) + '</p>' +
+                '<p style="white-space:pre-wrap;line-height:1.5">' + escapeHtml(r.text) + '</p>' +
+                '<div class="actions">' +
+                (r.status !== 'resolvido'
+                  ? '<button class="approve" data-report-resolve="' + r.id + '">Marcar como resolvido</button>'
+                  : '<button class="pending" data-report-reopen="' + r.id + '">Voltar para novo</button>') +
+                '<button class="delete" data-report-delete="' + r.id + '">Apagar aviso</button>' +
+                '</div></article>';
+            }).join('')
+          : '<p class="empty">Nenhum aviso por enquanto.</p>';
+      }).withFailureHandler(function (error) {
+        document.getElementById('reports-list').innerHTML =
+          '<p class="empty">Não consegui carregar os avisos (atualize a administração): ' + escapeHtml(error.message || error) + '</p>';
+      }).listReports();
+    }
+    function changeReport(id, status, doneText) {
+      if (busy) return;
+      if (status === 'apagado' && !confirm('Apagar este aviso?')) return;
+      setBusy(true); setStatus('loading', 'Atualizando o aviso…');
+      google.script.run.withSuccessHandler(function () {
+        setBusy(false); setStatus('success', doneText); loadReports();
+      }).withFailureHandler(showError).updateReport(id, status);
+    }
+    document.addEventListener('click', function (event) {
+      const resolve = event.target.closest('[data-report-resolve]');
+      if (resolve) changeReport(resolve.dataset.reportResolve, 'resolvido', 'Aviso marcado como resolvido.');
+      const reopen = event.target.closest('[data-report-reopen]');
+      if (reopen) changeReport(reopen.dataset.reportReopen, 'novo', 'Aviso voltou para novo.');
+      const del = event.target.closest('[data-report-delete]');
+      if (del) changeReport(del.dataset.reportDelete, 'apagado', 'Aviso apagado.');
+    });
+
     load();
+    loadReports();
   </script>
 </body>
 </html>

@@ -41,7 +41,8 @@ const ABREVIACOES = { ec: "escola classe", cef: "centro de ensino fundamental", 
 function expandirNome(nome) {
   return normalize(nome).split(/\s+/).map((t) => ABREVIACOES[t] || t).join(" ");
 }
-const catalogoBusca = ESCOLAS.map(([nome, regional]) => ({ nome, regional, busca: expandirNome(nome) + " " + normalize(regional) }));
+const catalogoBusca = ESCOLAS.map(([nome, regional, apelidos]) => ({ nome, regional, apelidos: apelidos || [], busca: expandirNome(nome) + " " + normalize(regional) + " " + normalize((apelidos || []).join(" ")) }));
+const apelidosPorEscola = new Map(catalogoBusca.filter((e) => e.apelidos.length).map((e) => [normalize(e.nome) + "|" + e.regional, normalize(e.apelidos.join(" "))]));
 function esconderSugestoes() {
   const box = document.querySelector("#school-suggestions");
   if (box) { box.hidden = true; box.innerHTML = ""; }
@@ -64,7 +65,7 @@ function mostrarSugestoesEscola() {
     return;
   }
   box.innerHTML = achadas.map((e, i) =>
-    `<button type="button" class="suggestion" data-suggestion="${i}"><strong>${escapeHtml(e.nome)}</strong><small>${escapeHtml(e.regional)}</small></button>`
+    `<button type="button" class="suggestion" data-suggestion="${i}"><strong>${escapeHtml(e.nome)}${e.apelidos.length ? " (" + escapeHtml(e.apelidos[0]) + ")" : ""}</strong><small>${escapeHtml(e.regional)}</small></button>`
   ).join("") + '<button type="button" class="suggestion suggestion-free" data-suggestion="free">Não achei minha escola — vou escrever o nome</button>';
   box.hidden = false;
   box.querySelectorAll("[data-suggestion]").forEach((btn) => {
@@ -171,8 +172,17 @@ function renderConsult() {
   const query = normalize(document.querySelector("#search").value);
   const regional = document.querySelector("#filter-regional").value;
   const shift = document.querySelector("#filter-shift").value;
+  // Decisão de Joaquim (26/12/2026): quando a Definitiva de uma escola
+  // sai, a Preliminar da mesma escola+regional sai da consulta pública
+  // (na administração nada some). Totais refletem o que a pessoa vê.
+  const escolasComDefinitiva = new Set(approvedSubmissions
+    .filter((i) => (i.version || "Preliminar") === "Definitiva")
+    .map((i) => normalize(i.school) + "|" + i.regional));
+  const preliminarVisivel = (i) => (i.version || "Preliminar") !== "Preliminar" ||
+    !escolasComDefinitiva.has(normalize(i.school) + "|" + i.regional);
   const visible = approvedSubmissions.filter((item) =>
-    (!query || (normalize([item.school, item.regional, item.shift, item.version || "Preliminar"].join(" ")) + " " + expandirNome(item.school)).includes(query)) &&
+    preliminarVisivel(item) &&
+    (!query || (normalize([item.school, item.regional, item.shift, item.version || "Preliminar"].join(" ")) + " " + expandirNome(item.school) + " " + (apelidosPorEscola.get(normalize(item.school) + "|" + item.regional) || "")).includes(query)) &&
     (!regional || item.regional === regional) &&
     shiftMatches(item.shift, shift) &&
     (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
@@ -193,7 +203,7 @@ function renderConsult() {
       ? "Matutino e vespertino" : g.shifts.join(" e "),
   }));
   groupedGalleryItems = grouped;
-  const escolasUnicas = (versao) => new Set(approvedSubmissions.filter((i) => (i.version || "Preliminar") === versao).map((i) => normalize(i.school) + "|" + i.regional)).size;
+  const escolasUnicas = (versao) => new Set(approvedSubmissions.filter((i) => (i.version || "Preliminar") === versao && preliminarVisivel(i)).map((i) => normalize(i.school) + "|" + i.regional)).size;
   const prelimTotal = escolasUnicas("Preliminar");
   const defTotal = escolasUnicas("Definitiva");
   document.querySelectorAll(".version-switch-btn").forEach((btn) => {
@@ -801,6 +811,48 @@ try {
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${savedView}`));
   }
 } catch (e) {}
+// Seção "Viu algo errado? Avise aqui": aviso curto, sem nome nem
+// WhatsApp. Só o administrador vê, na administração. Nunca é público.
+const reportForm = document.querySelector("#report-form");
+if (reportForm) reportForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const textEl = document.querySelector("#report-text");
+  const feedback = document.querySelector("#report-feedback");
+  const button = document.querySelector("#report-button");
+  const text = textEl.value.trim();
+  feedback.className = "feedback";
+  if (text.length < 5) {
+    feedback.textContent = "⚠ Escreva o aviso com pelo menos algumas palavras: qual escola e o que está errado.";
+    feedback.classList.add("feedback-error");
+    textEl.focus();
+    return;
+  }
+  if (!API_URL) {
+    feedback.textContent = "⚠ O aviso ainda não está conectado. Fale com o administrador no privado.";
+    feedback.classList.add("feedback-error");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Enviando aviso…";
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "report", text, website: document.querySelector("#report-website").value, elapsedMs: Date.now() - startedAt, deviceId: deviceId() }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui enviar o aviso.");
+    textEl.value = "";
+    feedback.textContent = "✓ " + (result.message || "Aviso enviado. O administrador vai conferir. Obrigado!");
+    feedback.classList.add("feedback-success");
+  } catch (error) {
+    feedback.textContent = "⚠ Não consegui enviar o aviso: " + error.message;
+    feedback.classList.add("feedback-error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Enviar aviso";
+  }
+});
 loadApproved();
 // Atualização automática espaçada (3 a 5 minutos, com variação para não
 // sincronizar todo mundo) e só com a aba visível na consulta: com centenas

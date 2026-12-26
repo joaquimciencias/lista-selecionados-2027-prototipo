@@ -50,6 +50,7 @@ function doPost(e) {
   let createdFolder = null;
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (payload.action === 'report') return json_(saveReport_(payload));
     if (payload.action !== 'submit') throw new Error('Ação não reconhecida.');
 
     if (readPaused_()) throw new Error('Os envios estão pausados no momento. A consulta continua funcionando; tente mais tarde.');
@@ -117,6 +118,47 @@ function doPost(e) {
     }
     return json_({ ok: false, error: safeError_(error) });
   }
+}
+
+// Aviso de erro/sugestão da página pública. Sem nome nem WhatsApp.
+// Fica na aba privada "Avisos" da planilha; só a administração lê.
+// Nunca aparece na consulta pública.
+const REPORT_HEADERS = ['id', 'criado_em', 'texto', 'status'];
+function saveReport_(payload) {
+  if (String(payload.website || '').trim()) throw new Error('Envio recusado.');
+  if (Number(payload.elapsedMs || 0) < 2500) throw new Error('Aguarde alguns segundos e tente de novo.');
+  const text = cleanText_(payload.text, 500);
+  if (text.length < 5) throw new Error('Escreva o aviso com pelo menos algumas palavras.');
+  enforceReportRateLimits_(payload.deviceId);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    let sheet = spreadsheet.getSheetByName('Avisos');
+    if (!sheet) {
+      sheet = spreadsheet.insertSheet('Avisos');
+      sheet.getRange(1, 1, 1, REPORT_HEADERS.length).setValues([REPORT_HEADERS]);
+      sheet.setFrozenRows(1);
+    }
+    sheet.appendRow([Utilities.getUuid(), new Date().toISOString(), text, 'novo']);
+    return { ok: true, message: 'Aviso enviado. O administrador vai conferir. Obrigado!' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function enforceReportRateLimits_(deviceId) {
+  const cache = CacheService.getScriptCache();
+  const cleanDevice = String(deviceId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (cleanDevice) {
+    const key = 'report-device:' + cleanDevice;
+    const count = Number(cache.get(key) || 0);
+    if (count >= 5) throw new Error('Muitos avisos deste aparelho em pouco tempo. Aguarde um pouco.');
+    cache.put(key, String(count + 1), 3600);
+  }
+  const globalKey = 'report-global:' + Math.floor(Date.now() / 600000);
+  const globalCount = Number(cache.get(globalKey) || 0);
+  if (globalCount >= 60) throw new Error('Muitos avisos agora. Aguarde alguns minutos.');
+  cache.put(globalKey, String(globalCount + 1), 660);
 }
 
 function listApproved_() {

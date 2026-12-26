@@ -200,8 +200,8 @@ function updateSubmissionDetails(id, details) {
 
     const sheet = getSheet_();
     sheet.getRange(found.rowNumber, 3, 1, 3).setValues([[regional, school, shift]]);
-    if (String(sheet.getRange(1, HEADERS.length).getValue() || '') !== 'versao') sheet.getRange(1, HEADERS.length).setValue('versao');
-    sheet.getRange(found.rowNumber, HEADERS.length).setValue(version);
+    // 'versao' é a coluna 13; a 14 é 'tentativa_id' (não sobrescrever).
+    sheet.getRange(found.rowNumber, 13).setValue(version);
 
     // Mantém a pasta do Drive fácil de reconhecer, sem mudar as fotos.
     try {
@@ -252,6 +252,50 @@ function deleteSubmission(id) {
       // Pasta ausente ou já na lixeira não impede apagar o envio.
     }
     return { ok: true, id: id, status: 'deleted', trashed: trashed };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Avisos da página pública ("Viu algo errado? Avise aqui").
+// Aba privada "Avisos": id, criado_em, texto, status (novo/resolvido).
+function getReportsSheet_() {
+  const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = spreadsheet.getSheetByName('Avisos');
+  if (!sheet) {
+    sheet = spreadsheet.insertSheet('Avisos');
+    sheet.getRange(1, 1, 1, 4).setValues([['id', 'criado_em', 'texto', 'status']]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+function listReports() {
+  const sheet = getReportsSheet_();
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1)
+    .filter(function (row) { return row[0] && row[3] !== 'apagado'; })
+    .map(function (row) { return { id: row[0], createdAt: row[1], text: row[2], status: row[3] || 'novo' }; })
+    .sort(function (a, b) {
+      if ((a.status === 'novo') !== (b.status === 'novo')) return a.status === 'novo' ? -1 : 1;
+      return String(b.createdAt).localeCompare(String(a.createdAt));
+    });
+}
+function updateReport(id, status) {
+  if (['novo', 'resolvido', 'apagado'].indexOf(status) === -1) throw new Error('Status inválido.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getReportsSheet_();
+    const values = sheet.getDataRange().getValues();
+    for (let i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === String(id)) {
+        sheet.getRange(i + 1, 4).setValue(status);
+        SpreadsheetApp.flush();
+        return { ok: true, id: id, status: status };
+      }
+    }
+    throw new Error('Aviso não encontrado.');
   } finally {
     lock.releaseLock();
   }
