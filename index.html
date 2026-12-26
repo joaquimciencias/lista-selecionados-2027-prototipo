@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226-2500">
+  <link rel="stylesheet" href="styles.css?v=20261226-2510">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -72,8 +72,10 @@
 
         <label>
           Nome da escola
-          <input id="school" type="text" autocomplete="organization" placeholder="Ex.: Escola Classe Exemplo" required>
+          <input id="school" type="text" autocomplete="off" placeholder="Comece a escrever o nome da escola" required aria-describedby="school-hint">
         </label>
+        <p class="school-hint" id="school-hint">Escreva parte do nome e toque na escola certa. Se não achar, escreva o nome do seu jeito mesmo.</p>
+        <div id="school-suggestions" class="school-suggestions" hidden></div>
 
         <fieldset>
           <legend>Turno da lista</legend>
@@ -200,6 +202,7 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261226-2500"></script>
+  <script src="escolas.js?v=20261226-2510"></script>
+  <script src="app.js?v=20261226-2510"></script>
 </body>
 </html>

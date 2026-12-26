@@ -33,6 +33,54 @@ function normalize(value) {
     .trim();
 }
 
+
+// Catálogo oficial de escolas (escolas.js): sugestões ao digitar.
+// Texto livre continua valendo; escolher da lista só preenche nome e regional.
+const ESCOLAS = Array.isArray(window.ESCOLAS_CATALOGO) ? window.ESCOLAS_CATALOGO : [];
+const ABREVIACOES = { ec: "escola classe", cef: "centro de ensino fundamental", ced: "centro educacional", cem: "centro de ensino medio", cei: "centro de educacao infantil", ji: "jardim de infancia", cee: "centro de ensino especial", cil: "centro interescolar de linguas", epar: "escola parque", cep: "centro de educacao profissional" };
+function expandirNome(nome) {
+  return normalize(nome).split(/\s+/).map((t) => ABREVIACOES[t] || t).join(" ");
+}
+const catalogoBusca = ESCOLAS.map(([nome, regional]) => ({ nome, regional, busca: expandirNome(nome) + " " + normalize(regional) }));
+function esconderSugestoes() {
+  const box = document.querySelector("#school-suggestions");
+  if (box) { box.hidden = true; box.innerHTML = ""; }
+}
+function mostrarSugestoesEscola() {
+  const input = document.querySelector("#school");
+  const box = document.querySelector("#school-suggestions");
+  if (!input || !box || !catalogoBusca.length) return;
+  const termo = expandirNome(input.value);
+  if (termo.length < 2) { esconderSugestoes(); return; }
+  const palavras = termo.split(/\s+/).filter(Boolean);
+  const regionalAtual = document.querySelector("#regional").value;
+  const achadas = catalogoBusca
+    .filter((e) => palavras.every((w) => e.busca.includes(w)))
+    .sort((a, b) => (b.regional === regionalAtual) - (a.regional === regionalAtual) || a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, 8);
+  if (!achadas.length) {
+    box.innerHTML = '<p class="suggestion-none">Não achei essa escola na lista. Pode escrever o nome do seu jeito e continuar.</p>';
+    box.hidden = false;
+    return;
+  }
+  box.innerHTML = achadas.map((e, i) =>
+    `<button type="button" class="suggestion" data-suggestion="${i}"><strong>${escapeHtml(e.nome)}</strong><small>${escapeHtml(e.regional)}</small></button>`
+  ).join("") + '<button type="button" class="suggestion suggestion-free" data-suggestion="free">Não achei minha escola — vou escrever o nome</button>';
+  box.hidden = false;
+  box.querySelectorAll("[data-suggestion]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.suggestion !== "free") {
+        const escolhida = achadas[Number(btn.dataset.suggestion)];
+        input.value = escolhida.nome;
+        document.querySelector("#regional").value = escolhida.regional;
+      }
+      esconderSugestoes();
+      updateDuplicateWarning();
+      input.focus();
+    });
+  });
+}
+
 function fictionalListPhoto(school, page, format, lines) {
   const rows = lines
     .map((line, index) => `<text x="70" y="${285 + index * 58}" font-size="31" font-family="Arial" fill="#17211b">${escapeHtml(line)}</text>`)
@@ -124,7 +172,7 @@ function renderConsult() {
   const regional = document.querySelector("#filter-regional").value;
   const shift = document.querySelector("#filter-shift").value;
   const visible = approvedSubmissions.filter((item) =>
-    (!query || normalize([item.school, item.regional, item.shift, item.version || "Preliminar"].join(" ")).includes(query)) &&
+    (!query || (normalize([item.school, item.regional, item.shift, item.version || "Preliminar"].join(" ")) + " " + expandirNome(item.school)).includes(query)) &&
     (!regional || item.regional === regional) &&
     shiftMatches(item.shift, shift) &&
     (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
@@ -467,7 +515,8 @@ document.querySelectorAll(".shift").forEach((button) => {
   });
 });
 
-document.querySelector("#school").addEventListener("input", updateDuplicateWarning);
+document.querySelector("#school").addEventListener("input", () => { mostrarSugestoesEscola(); updateDuplicateWarning(); });
+document.querySelector("#school").addEventListener("focus", mostrarSugestoesEscola);
 document.querySelector("#regional").addEventListener("change", updateDuplicateWarning);
 
 // As fotos preparadas ficam em selectedPhotos; o campo nativo é limpo após

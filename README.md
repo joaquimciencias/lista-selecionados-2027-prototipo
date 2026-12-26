@@ -6,7 +6,7 @@ Sistema simples para membros enviarem fotos das listas das escolas, o administra
 
 ## Como funciona
 
-1. A pessoa escolhe a regional (todas as Coordenações Regionais de Ensino do DF + Outra — confirmar a lista), escreve a escola, marca o turno, escolhe a versão (**Preliminar** = primeira lista, ainda pode mudar; **Definitiva** = lista final; escolha obrigatória, sem pré-seleção) e envia uma ou várias fotos. Não se coleta nome nem WhatsApp de quem envia.
+1. A pessoa começa a escrever a escola e toca numa sugestão do catálogo oficial (713 escolas das 14 Coordenações Regionais de Ensino do DF; ver `CATALOGO-FONTES.md`), que preenche nome e regional automaticamente — a regional continua editável e quem não achar a escola escreve o nome livremente, sem travar o envio. Depois marca o turno, marca o turno, escolhe a versão (**Preliminar** = primeira lista, ainda pode mudar; **Definitiva** = lista final; escolha obrigatória, sem pré-seleção) e envia uma ou várias fotos. Não se coleta nome nem WhatsApp de quem envia.
 2. A página diminui as fotos mantendo a leitura e remove dados escondidos, como localização.
 3. O backend público do Apps Script salva as fotos numa pasta **privada** do Google Drive do administrador.
 4. O envio fica registrado numa planilha privada de controle.
