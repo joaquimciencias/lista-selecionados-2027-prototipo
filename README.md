@@ -2,11 +2,11 @@
 
 Sistema simples para membros enviarem fotos das listas das escolas, o administrador conferir e somente as listas aprovadas ficarem disponíveis para consulta.
 
-> Este projeto ainda deve ser testado antes de divulgar para o grupo. Ele não é um sistema oficial da seleção.
+> Sistema voluntário e não oficial. Testar e limpar os testes antes de divulgar para o grupo.
 
 ## Como funciona
 
-1. A pessoa escolhe a regional, escreve a escola, marca o turno e envia uma ou várias fotos.
+1. A pessoa escolhe a regional (todas as Coordenações Regionais de Ensino do DF + Outra — confirmar a lista), escreve a escola, marca o turno, escolhe a versão (**Preliminar** = primeira lista, ainda pode mudar; **Definitiva** = lista final; escolha obrigatória, sem pré-seleção) e envia uma ou várias fotos. Não se coleta nome nem WhatsApp de quem envia.
 2. A página diminui as fotos mantendo a leitura e remove dados escondidos, como localização.
 3. O backend público do Apps Script salva as fotos numa pasta **privada** do Google Drive do administrador.
 4. O envio fica registrado numa planilha privada de controle.
@@ -20,7 +20,7 @@ Não é necessário transcrever nomes, números de inscrição, iniciais ou data
 
 - A página pública **não tem área de administração**.
 - O projeto público do Apps Script só sabe receber fotos e listar aprovadas.
-- Aprovar, recusar, apagar e ver nome/WhatsApp de quem enviou só existe no projeto separado de administração.
+- Aprovar, recusar e apagar só existe no projeto separado de administração. Nome/WhatsApp de quem envia não são coletados.
 - O projeto de administração deve ser publicado como **Somente eu**.
 - Quem envia foto não recebe acesso ao Google Drive do administrador.
 - Foto aguardando, duplicada ou recusada fica restrita.
@@ -118,3 +118,28 @@ Se o repositório estiver privado e o plano não permitir Pages privado, será p
 - A foto aprovada pode ser baixada e repassada por quem tiver o link. Isso é esperado, porque a lista aprovada é para consulta do grupo.
 - O sistema não impede uma pessoa de enviar uma lista errada ou repetida; por isso existe a conferência do administrador.
 - Depois do processo de seleção, apague fotos recusadas, duplicadas e dados de contato que não forem mais necessários.
+
+
+## Melhorias de produção (26/12/2026)
+
+- Regionais completas do DF + Outra (Joaquim deve confirmar a lista).
+- Filtro de turno: Matutino mostra Matutino + Os dois; Vespertino idem. **"Não sei" só aparece sem filtro de turno.**
+- Consulta atualiza sozinha a cada 3–5 minutos (com variação), só com a aba visível.
+- **Pausar envios** na administração: bloqueia novos envios e mantém a consulta. O estado fica na aba `Controle`, célula `B1` (`pausado`/`ativo`); `A1` é o carimbo de atualização da consulta.
+- **Protocolo e idempotência:** cada tentativa tem id único (`tentativa_id` na planilha); reenvio da mesma tentativa devolve o mesmo protocolo `LST-XXXXXXXX`, sem duplicar.
+- Aviso de duplicada também para envio aguardando conferência e turno combinado (o servidor só responde sim/não).
+- Cartão mostra data/hora de publicação; galeria mostra página, turno e versão de cada foto.
+- Links diretos: `?consultar` abre na consulta, `?enviar` abre no envio.
+- Administração: aguardando mais antigo primeiro com tempo de espera, métricas de aprovadas unificadas por escola, busca sem acento, checklist obrigatório antes de aprovar.
+
+## Checklist de deploy (toda atualização)
+
+Apps Script **não** atualiza sozinho pelo GitHub. Para cada projeto alterado:
+
+1. Cole o arquivo novo no projeto certo (público x administração — nunca misturar).
+2. **Implantar → Gerenciar implantações → editar (lápis) a implantação existente → Versão: Nova versão → Implantar.** Assim o endereço `/exec` continua o mesmo. Não crie implantação nova.
+3. Confira: público = Executar como **Eu mesmo**, acesso **Qualquer pessoa**; administração = Executar como **Eu mesmo**, acesso **Somente eu**.
+4. Janela anônima: página pública abre sem login; administração **não** abre.
+5. Envio fictício fica aguardando e fora da consulta; aprovar aparece na consulta; recusar/duplicada some; apagar remove.
+6. Testar pausar/reabrir envios e conferir o aviso na página pública.
+7. Limpar os testes e conferir pastas/planilha privadas no Drive.

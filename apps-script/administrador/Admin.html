@@ -58,6 +58,10 @@
     .gallery-stage { flex: 1; overflow: auto; display: grid; place-items: center; padding: 10px; }
     .gallery-stage img { max-width: 100%; max-height: 100%; background: white; }
     .gallery-stage img.zoomed { max-width: none; max-height: none; width: 1600px; }
+    .pause-box { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff8e1; border:1px solid #e3c878; border-radius:12px; padding:12px 14px; margin-bottom:14px; }
+    .pause-box button { background:#8a5a00; color:white; }
+    .checklist { background:#f7faf7; border:1px dashed #9db3a5; border-radius:12px; padding:12px 14px; margin:12px 0; }
+    .checklist label { display:block; padding:4px 0; }
     .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
     .metric { border-radius: 16px; padding: 14px; text-align: center; }
     .metric b { display: block; font-size: 1.7rem; line-height: 1.1; }
@@ -79,7 +83,7 @@
   <header>
     <h1>Administração das listas</h1>
     <p>Área privada do administrador. Só envio aprovado aparece na consulta pública. Corrigir nome, regional ou turno aqui atualiza a consulta pública na hora.</p>
-    <span class="version">Administração v2.1 · 21/12/2026</span>
+    <span class="version">Administração v3 · 26/12/2026</span>
   </header>
 
   <main>
@@ -88,6 +92,11 @@
       <div class="metric metric-approved"><b id="m-approved">0</b><span>Aprovadas</span></div>
       <div class="metric metric-prelim"><b id="m-prelim">0</b><span>Preliminares</span></div>
       <div class="metric metric-def"><b id="m-def">0</b><span>Definitivas</span></div>
+    </section>
+    <section class="pause-box" aria-label="Pausar envios">
+      <strong id="pause-state">Envios: conferindo…</strong>
+      <span>Pausar bloqueia novos envios, mas a consulta pública continua no ar.</span>
+      <button id="pause-toggle" type="button">Pausar envios</button>
     </section>
     <div class="toolbar">
       <input type="search" id="search" placeholder="Buscar escola, regional ou quem enviou…">
@@ -141,7 +150,7 @@
       duplicate: 'Duplicada',
       rejected: 'Recusada / pedir foto melhor'
     };
-    const REGIONALS = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+    const REGIONALS = ['Brazlândia', 'Ceilândia', 'Gama', 'Guará', 'Núcleo Bandeirante', 'Paranoá', 'Planaltina', 'Plano Piloto', 'Recanto das Emas', 'Samambaia', 'Santa Maria', 'São Sebastião', 'Sobradinho', 'Taguatinga', 'Outra'];
     const VERSIONS = ['Preliminar', 'Definitiva'];
     const SHIFTS = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
 
@@ -151,6 +160,16 @@
       });
     }
 
+    function normalizeText(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+    function waitingText(item) {
+      if (item.status !== 'pending') return '';
+      const ms = Date.now() - new Date(item.createdAt).getTime();
+      if (!(ms > 0)) return '';
+      const h = Math.floor(ms / 3600000);
+      return h < 1 ? ' · aguardando há menos de 1h' : ' · aguardando há ' + h + 'h';
+    }
     function formatDate(value) {
       if (!value) return '';
       const date = new Date(value);
@@ -205,8 +224,14 @@
 
       const vCounts = { Preliminar: 0, Definitiva: 0 };
       document.getElementById('m-pending').textContent = counts.pending;
-      document.getElementById('m-approved').textContent = counts.approved;
-      submissions.forEach(function (item) { vCounts[item.version || 'Preliminar']++; });
+      // Métricas de aprovadas contam escolas unificadas, igual à consulta.
+      const uniqueApproved = function (version) {
+        return new Set(submissions.filter(function (i) { return i.status === 'approved' && (!version || (i.version || 'Preliminar') === version); })
+          .map(function (i) { return normalizeText(i.school) + '|' + i.regional + '|' + (i.version || 'Preliminar'); })).size;
+      };
+      document.getElementById('m-approved').textContent = uniqueApproved(null);
+      vCounts.Preliminar = uniqueApproved('Preliminar');
+      vCounts.Definitiva = uniqueApproved('Definitiva');
       document.getElementById('m-prelim').textContent = vCounts.Preliminar;
       document.getElementById('m-def').textContent = vCounts.Definitiva;
       document.querySelectorAll('.version-tab').forEach(function (tab) {
@@ -215,13 +240,13 @@
           : (v === 'Preliminar' ? 'Preliminares' : 'Definitivas') + ' (' + vCounts[v] + ')';
         tab.classList.toggle('active', v === versionFilter);
       });
-      const query = document.getElementById('search').value.trim().toLowerCase();
+      const query = normalizeText(document.getElementById('search').value.trim());
       const visible = submissions.filter(function (item) {
         if (filter !== 'all' && item.status !== filter) return false;
         if (versionFilter !== 'all' && (item.version || 'Preliminar') !== versionFilter) return false;
         if (!query) return true;
-        return [item.school, item.regional, item.shift, item.version, item.senderName, item.senderPhone]
-          .join(' ').toLowerCase().indexOf(query) !== -1;
+        return normalizeText([item.school, item.regional, item.shift, item.version, item.senderName, item.senderPhone]
+          .join(' ')).indexOf(query) !== -1;
       });
       document.getElementById('list').innerHTML = visible.length
         ? visible.map(cardHtml).join('')
@@ -245,7 +270,7 @@
         '<span class="status ' + item.status + '">' + labels[item.status] + '</span>' +
         '<h2>' + escapeHtml(item.school) + '</h2>' +
         '<p class="meta">' + escapeHtml(item.regional) + ' · ' + escapeHtml(item.shift) + ' · ' + escapeHtml(item.version || 'Preliminar') +
-        ' · ' + item.photoCount + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + sender + '</p>' +
+        ' · ' + item.photoCount + ' foto(s)<br>Enviado em ' + escapeHtml(formatDate(item.createdAt)) + escapeHtml(waitingText(item)) + sender + '</p>' +
         '<div class="thumbs">' + (item.photos || []).map(function (photo, index) {
           return photo.thumb
             ? '<img src="' + photo.thumb + '" alt="Foto ' + (index + 1) + ' da lista" title="Clique para ver grande" data-gallery="' + item.id + '">'
@@ -262,6 +287,11 @@
             '<button class="save-details" data-save-details="' + item.id + '">Salvar correção</button>' +
           '</div>' +
         '</div>' +
+        (item.status === 'pending'
+          ? '<div class="checklist"><strong>Antes de aprovar, confira:</strong>' +
+            ['Escola e regional batem com a foto', 'Turno certo', 'Versão certa (preliminar/definitiva)', 'Todas as páginas, na ordem', 'Foto legível, sem corte nem sombra', 'Não é duplicada nem documento pessoal']
+              .map(function (label) { return '<label><input type="checkbox" data-check="' + item.id + '"> ' + label + '</label>'; }).join('') + '</div>'
+          : '') +
         '<div class="actions">' +
           '<button class="photos" data-gallery="' + item.id + '">Ver fotos (' + item.photoCount + ')</button>' +
           (item.status !== 'approved' ? '<button class="approve" data-review="approved" data-id="' + item.id + '">Aprovar e publicar</button>' : '') +
@@ -279,6 +309,13 @@
         rejected: 'Recusar este envio e tirar da consulta pública?',
         pending: 'Voltar este envio para aguardando conferência e tirar da consulta pública?'
       };
+      if (decision === 'approved') {
+        const boxes = document.querySelectorAll('[data-check="' + id + '"]');
+        if (boxes.length && ![...boxes].every(function (b) { return b.checked; })) {
+          setStatus('error', 'Confira todos os itens do checklist antes de aprovar.');
+          return;
+        }
+      }
       if (busy || !confirm(texts[decision])) return;
       const doing = { approved: 'Aprovando e publicando…', duplicate: 'Marcando como duplicada…', rejected: 'Recusando o envio…', pending: 'Voltando para conferência…' };
       const done = { approved: 'Aprovada e publicada na consulta pública.', duplicate: 'Marcada como duplicada e fora da consulta pública.', rejected: 'Recusada e fora da consulta pública.', pending: 'Voltou para conferência e saiu da consulta pública.' };
@@ -389,6 +426,26 @@
       const image = document.getElementById('gallery-image');
       image.classList.toggle('zoomed');
       event.target.textContent = image.classList.contains('zoomed') ? 'Reduzir' : 'Ampliar';
+    });
+
+    let submissionsPaused = false;
+    function renderPause() {
+      document.getElementById('pause-state').textContent = submissionsPaused ? '⏸ Envios PAUSADOS' : '✓ Envios abertos';
+      document.getElementById('pause-toggle').textContent = submissionsPaused ? 'Reabrir envios' : 'Pausar envios';
+    }
+    google.script.run.withSuccessHandler(function (state) {
+      submissionsPaused = Boolean(state && state.submissionsPaused); renderPause();
+    }).withFailureHandler(function () {
+      document.getElementById('pause-state').textContent = 'Envios: não consegui conferir (atualize a administração).';
+    }).getSystemState();
+    document.getElementById('pause-toggle').addEventListener('click', function () {
+      const next = !submissionsPaused;
+      if (!confirm(next ? 'Pausar novos envios? A consulta continua no ar.' : 'Reabrir os envios?')) return;
+      setBusy(true); setStatus('loading', next ? 'Pausando envios…' : 'Reabrindo envios…');
+      google.script.run.withSuccessHandler(function (result) {
+        submissionsPaused = Boolean(result.submissionsPaused); renderPause(); setBusy(false);
+        setStatus('success', submissionsPaused ? 'Envios pausados. Consulta continua no ar.' : 'Envios reabertos.');
+      }).withFailureHandler(showError).setSubmissionsPaused(next);
     });
 
     load();

@@ -20,7 +20,7 @@ const CONFIG = {
 const HEADERS = [
   'id', 'criado_em', 'regional', 'escola', 'turno',
   'remetente_nome', 'remetente_whatsapp', 'status',
-  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao', 'tentativa_id',
 ];
 
 function doGet() {
@@ -74,6 +74,8 @@ function listSubmissions() {
       const order = { pending: 0, approved: 1, duplicate: 2, rejected: 3 };
       const byStatus = (order[a.status] ?? 9) - (order[b.status] ?? 9);
       if (byStatus !== 0) return byStatus;
+      // Aguardando: mais antigo primeiro, para ninguém ficar enterrado.
+      if (a.status === 'pending') return String(a.criado_em).localeCompare(String(b.criado_em));
       return String(b.criado_em).localeCompare(String(a.criado_em));
     })
     .map(function (row) {
@@ -178,7 +180,7 @@ function reviewSubmission(id, decision, note) {
 }
 
 function updateSubmissionDetails(id, details) {
-  const regionals = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+  const regionals = ['Brazlândia', 'Ceilândia', 'Gama', 'Guará', 'Núcleo Bandeirante', 'Paranoá', 'Planaltina', 'Plano Piloto', 'Recanto das Emas', 'Samambaia', 'Santa Maria', 'São Sebastião', 'Sobradinho', 'Taguatinga', 'Outra'];
   const shifts = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
   const versions = ['Preliminar', 'Definitiva'];
   const regional = cleanText_(details && details.regional, 60);
@@ -253,6 +255,25 @@ function deleteSubmission(id) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function getSystemState() {
+  let paused = false;
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Controle');
+    paused = Boolean(sheet) && String(sheet.getRange('B1').getValue() || '') === 'pausado';
+  } catch (_) {}
+  return { submissionsPaused: paused };
+}
+
+function setSubmissionsPaused(paused) {
+  const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  let sheet = spreadsheet.getSheetByName('Controle');
+  if (!sheet) sheet = spreadsheet.insertSheet('Controle');
+  sheet.getRange('B1').setValue(paused ? 'pausado' : 'ativo');
+  touchVersion_();
+  SpreadsheetApp.flush();
+  return { ok: true, submissionsPaused: Boolean(paused) };
 }
 
 function touchVersion_() {

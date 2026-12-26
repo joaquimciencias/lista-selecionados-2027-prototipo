@@ -11,6 +11,10 @@ let groupedGalleryItems = [];
 let galleryPhotos = [];
 let galleryIndex = 0;
 let galleryHistoryPushed = false;
+let attemptId = "";
+let lastLoadAt = 0;
+let submissionsPaused = false;
+let galleryReturnFocus = null;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -37,7 +41,7 @@ function fictionalListPhoto(school, page, format, lines) {
     <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200">
       <rect width="900" height="1200" fill="#ffffff"/>
       <rect x="35" y="35" width="830" height="1130" fill="none" stroke="#176b45" stroke-width="5"/>
-      <text x="450" y="105" text-anchor="middle" font-size="34" font-weight="700" font-family="Arial" fill="#0e4d30">LISTA FICTÍCIA — PROTÓTIPO</text>
+      <text x="450" y="105" text-anchor="middle" font-size="34" font-weight="700" font-family="Arial" fill="#0e4d30">LISTA FICTÍCIA — DEMONSTRAÇÃO</text>
       <text x="450" y="165" text-anchor="middle" font-size="38" font-weight="700" font-family="Arial" fill="#17211b">${escapeHtml(school)}</text>
       <text x="450" y="220" text-anchor="middle" font-size="29" font-family="Arial" fill="#5b6a61">${escapeHtml(format)} · Página ${page}</text>
       ${rows}
@@ -97,20 +101,32 @@ function cardHtml(item) {
         <span class="status pill-turno">${escapeHtml(item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift)}</span>
         <span class="status ${(item.version || "Preliminar") === "Definitiva" ? "pill-definitiva" : "pill-preliminar"}">${escapeHtml(item.version || "Preliminar")}</span>
       </div>
+      ${item.publishedAt ? `<p class="published-at">Publicada em ${escapeHtml(formatPublished(item.publishedAt))}</p>` : ""}
       <div class="card-actions">
         <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>
       </div>
     </article>`;
 }
 
+function formatPublished(value) {
+  const d = new Date(value);
+  return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+function shiftMatches(itemShift, filterShift) {
+  // "Não sei" só aparece sem filtro de turno (decisão documentada no README).
+  if (!filterShift) return true;
+  if (filterShift === "Matutino") return itemShift === "Matutino" || itemShift === "Matutino e vespertino";
+  if (filterShift === "Vespertino") return itemShift === "Vespertino" || itemShift === "Matutino e vespertino";
+  return itemShift === filterShift;
+}
 function renderConsult() {
   const query = normalize(document.querySelector("#search").value);
   const regional = document.querySelector("#filter-regional").value;
   const shift = document.querySelector("#filter-shift").value;
   const visible = approvedSubmissions.filter((item) =>
-    (!query || normalize(item.school).includes(query)) &&
+    (!query || normalize([item.school, item.regional, item.shift, item.version || "Preliminar"].join(" ")).includes(query)) &&
     (!regional || item.regional === regional) &&
-    (!shift || item.shift === shift) &&
+    shiftMatches(item.shift, shift) &&
     (consultVersion === "all" || (item.version || "Preliminar") === consultVersion)
   );
   // Junta envios da mesma escola/regional/versão (ex.: matutino de uma
@@ -118,8 +134,10 @@ function renderConsult() {
   const groupedMap = new Map();
   for (const item of visible) {
     const key = normalize(item.school) + "|" + item.regional + "|" + (item.version || "Preliminar");
-    if (!groupedMap.has(key)) groupedMap.set(key, { ...item, photos: [...item.photos], shifts: [item.shift] });
-    else { const g = groupedMap.get(key); g.photos.push(...item.photos); if (!g.shifts.includes(item.shift)) g.shifts.push(item.shift); }
+    const tagged = item.photos.map((ph) => ({ ...ph, shift: item.shift, version: item.version || "Preliminar", publishedAt: item.publishedAt || item.createdAt }));
+    if (!groupedMap.has(key)) groupedMap.set(key, { ...item, photos: tagged, shifts: [item.shift] });
+    else { const g = groupedMap.get(key); g.photos.push(...tagged); if (!g.shifts.includes(item.shift)) g.shifts.push(item.shift);
+      if (String(item.publishedAt || "") > String(g.publishedAt || "")) g.publishedAt = item.publishedAt; }
   }
   const grouped = [...groupedMap.values()].map((g) => ({
     ...g,
@@ -150,22 +168,45 @@ function renderConsult() {
   updateDuplicateWarning();
 }
 
+function shiftsOverlap(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const cover = (x) => x === "Matutino e vespertino" ? ["Matutino", "Vespertino"] : [x];
+  return cover(a).some((x) => cover(b).includes(x));
+}
+let duplicateCheckTimer = null;
 function updateDuplicateWarning() {
   const school = normalize(document.querySelector("#school").value);
   const warning = document.querySelector("#duplicate-warning");
   const existing = school && approvedSubmissions.find((item) =>
-    normalize(item.school) === school && item.shift === selectedShift && (item.version || "Preliminar") === selectedVersion
+    normalize(item.school) === school && shiftsOverlap(item.shift, selectedShift) && (item.version || "Preliminar") === selectedVersion
   );
   warning.hidden = !existing;
   if (existing) {
     warning.textContent = "Atenção: já existe uma lista aprovada para esta escola, turno e versão. Envie de novo somente se suas fotos estiverem melhores ou mais completas.";
+    return;
   }
+  // Também avisa se já há envio aguardando conferência (o servidor só
+  // responde sim/não para a escola digitada, sem mostrar foto nem nome).
+  clearTimeout(duplicateCheckTimer);
+  const regional = document.querySelector("#regional").value;
+  if (!API_URL || !school || !regional || !selectedShift || !selectedVersion) return;
+  duplicateCheckTimer = setTimeout(async () => {
+    try {
+      const q = new URLSearchParams({ action: "duplicate-check", regional, school: document.querySelector("#school").value.trim(), shift: selectedShift, version: selectedVersion });
+      const result = await (await fetch(`${API_URL}?${q}`)).json();
+      if (result.ok && result.pendingDuplicate) {
+        warning.hidden = false;
+        warning.textContent = "Atenção: já há fotos desta escola, turno e versão aguardando conferência. Envie de novo somente se as suas estiverem melhores ou mais completas.";
+      }
+    } catch (_) {}
+  }, 600);
 }
 
 async function loadApproved() {
   const banner = document.querySelector("#system-banner");
   if (!API_URL) {
-    banner.textContent = "PROTÓTIPO — dados fictícios, envio real ainda não conectado";
+    banner.textContent = "Demonstração com dados fictícios — envio real ainda não conectado";
     approvedSubmissions = demoSubmissions();
     renderConsult();
     return;
@@ -178,6 +219,9 @@ async function loadApproved() {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui carregar as escolas.");
     approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
+    submissionsPaused = Boolean(result.submissionsPaused);
+    document.querySelector("#paused-notice").hidden = !submissionsPaused;
+    lastLoadAt = Date.now();
     const pending = Number(result.pendingCount || 0);
     const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     document.querySelector("#consult-status").classList.toggle("consult-status-pending", pending > 0);
@@ -200,6 +244,7 @@ function renderPhotoPreview() {
   document.querySelector("#photo-preview").innerHTML = selectedPhotos.map((photo, index) => `
     <div class="preview-item">
       <img src="${photo}" alt="Prévia da foto ${index + 1}">
+      <button type="button" data-rotate-photo="${index}">Girar foto</button>
       <button type="button" data-remove-photo="${index}">Tirar esta foto</button>
     </div>`).join("");
   document.querySelector("#send-feedback").textContent = selectedPhotos.length
@@ -344,7 +389,9 @@ function openGallery(id, index) {
   galleryPhotos = item.photos;
   galleryIndex = Math.min(Math.max(Number(index) || 0, 0), galleryPhotos.length - 1);
   document.querySelector("#gallery-title").textContent = item.school;
+  galleryReturnFocus = document.activeElement;
   document.querySelector("#gallery").hidden = false;
+  document.querySelector("#gallery-close").focus();
   updateGallery();
   // Registra a abertura no histórico: o botão voltar do celular/navegador
   // fecha a foto ampliada e volta para a consulta, sem sair da página.
@@ -356,20 +403,30 @@ function openGallery(id, index) {
 
 function closeGallery() {
   document.querySelector("#gallery").hidden = true;
+  if (galleryReturnFocus && galleryReturnFocus.focus) galleryReturnFocus.focus();
 }
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.querySelector("#gallery").hidden) {
+    if (galleryHistoryPushed) history.back(); else closeGallery();
+  }
+});
 
 function updateGallery() {
   const image = document.querySelector("#gallery-image");
   image.src = galleryPhotos[galleryIndex].fullUrl || galleryPhotos[galleryIndex].url;
   image.classList.remove("zoomed");
+  const photo = galleryPhotos[galleryIndex];
   document.querySelector("#gallery-counter").textContent =
-    `Foto ${galleryIndex + 1} de ${galleryPhotos.length}`;
+    `Foto ${galleryIndex + 1} de ${galleryPhotos.length}` +
+    "  " + galleryPhotos.map((_, i) => i === galleryIndex ? "●" : "○").join(" ");
+  document.querySelector("#gallery-meta").textContent =
+    [photo.shift, photo.version, photo.publishedAt ? "publicada em " + formatPublished(photo.publishedAt) : ""].filter(Boolean).join(" · ");
   document.querySelector("#gallery-zoom").textContent = "Ampliar";
 }
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+    document.querySelectorAll(".tab").forEach((item) => { item.classList.toggle("active", item === tab); item.setAttribute("aria-selected", item === tab ? "true" : "false"); });
     try { localStorage.setItem("listas-view", tab.dataset.view); } catch (e) {}
     document.querySelectorAll(".view").forEach((view) => {
       view.classList.toggle("active", view.id === `view-${tab.dataset.view}`);
@@ -411,6 +468,7 @@ document.querySelectorAll(".shift").forEach((button) => {
 });
 
 document.querySelector("#school").addEventListener("input", updateDuplicateWarning);
+document.querySelector("#regional").addEventListener("change", updateDuplicateWarning);
 
 // As fotos preparadas ficam em selectedPhotos; o campo nativo é limpo após
 // a escolha para permitir selecionar mais arquivos, então ele não pode ser
@@ -469,12 +527,39 @@ dropZone.addEventListener("keydown", (event) => {
 window.addEventListener("dragover", (event) => event.preventDefault());
 window.addEventListener("drop", (event) => event.preventDefault());
 
-document.querySelector("#photo-preview").addEventListener("click", (event) => {
+document.querySelector("#photo-preview").addEventListener("click", async (event) => {
+  const rotate = event.target.closest("[data-rotate-photo]");
+  if (rotate) {
+    const i = Number(rotate.dataset.rotatePhoto);
+    selectedPhotos[i] = await rotateDataUrl(selectedPhotos[i]);
+    attemptId = "";
+    renderPhotoPreview();
+    return;
+  }
   const button = event.target.closest("[data-remove-photo]");
   if (!button) return;
   selectedPhotos.splice(Number(button.dataset.removePhoto), 1);
+  attemptId = "";
   renderPhotoPreview();
 });
+
+function rotateDataUrl(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalHeight; canvas.height = img.naturalWidth;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 
 
@@ -530,6 +615,10 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     return;
   }
   feedback.classList.remove("feedback-error");
+  if (submissionsPaused) {
+    warnMissing("Os envios estão pausados no momento. A consulta continua funcionando; tente mais tarde.", "#paused-notice");
+    return;
+  }
   if (!API_URL) {
     feedback.textContent = "O envio real ainda não foi conectado. Esta é só a tela de teste.";
     return;
@@ -548,8 +637,15 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
   progressBox.hidden = false;
   updateProgress(0);
   feedback.textContent = "Enviando fotos para conferência…";
+  if (!attemptId) attemptId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  const resumo = {
+    regional: document.querySelector("#regional").value,
+    school: document.querySelector("#school").value.trim(),
+    shift: selectedShift, version: selectedVersion, count: selectedPhotos.length,
+  };
   try {
     const result = await submitToBackend({
+      attemptId,
       action: "submit",
       regional: document.querySelector("#regional").value,
       school: document.querySelector("#school").value.trim(),
@@ -567,7 +663,11 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     document.querySelectorAll(".shift").forEach((item) => item.classList.remove("selected"));
     event.target.reset();
     renderPhotoPreview();
-    feedback.textContent = "✓ " + (result.message || "Fotos enviadas para conferência.");
+    attemptId = "";
+    feedback.innerHTML = "✓ " + escapeHtml(result.message || "Fotos enviadas para conferência.") +
+      "<br><strong>" + escapeHtml(resumo.school) + "</strong> · " + escapeHtml(resumo.regional) + " · " +
+      escapeHtml(resumo.shift) + " · " + escapeHtml(resumo.version) + " · " + resumo.count + " foto(s)" +
+      (result.protocol ? "<br>Protocolo: <strong>" + escapeHtml(result.protocol) + "</strong> — guarde este código. Não precisa enviar de novo." : "");
     feedback.classList.remove("feedback-error");
     feedback.classList.add("feedback-success");
     smoothCenter(feedback);
@@ -643,18 +743,29 @@ document.querySelector("#gallery-zoom").addEventListener("click", (event) => {
 });
 
 try {
-  const savedView = localStorage.getItem("listas-view");
-  if (savedView === "consult") {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === "consult"));
-    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-consult"));
+  const params = new URLSearchParams(location.search);
+  const direct = params.has("consultar") || location.hash === "#consultar" ? "consult"
+    : params.has("enviar") || location.hash === "#enviar" ? "send" : "";
+  const savedView = direct || localStorage.getItem("listas-view");
+  if (savedView === "consult" || savedView === "send") {
+    document.querySelectorAll(".tab").forEach((t) => { t.classList.toggle("active", t.dataset.view === savedView); t.setAttribute("aria-selected", t.dataset.view === savedView ? "true" : "false"); });
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${savedView}`));
   }
 } catch (e) {}
 loadApproved();
-// Com a consulta aberta, confere novidades a cada minuto, sem a pessoa
-// precisar atualizar a página.
-setInterval(() => {
-  if (document.visibilityState === "visible" &&
-      document.querySelector("#view-consult").classList.contains("active")) {
-    loadApproved();
-  }
-}, 60000);
+// Atualização automática espaçada (3 a 5 minutos, com variação para não
+// sincronizar todo mundo) e só com a aba visível na consulta: com centenas
+// de pessoas, atualizar a cada minuto sobrecarregaria a conta do Google.
+(function scheduleRefresh() {
+  setTimeout(() => {
+    if (document.visibilityState === "visible" &&
+        document.querySelector("#view-consult").classList.contains("active")) {
+      loadApproved();
+    }
+    scheduleRefresh();
+  }, 180000 + Math.random() * 120000);
+})();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - lastLoadAt > 180000 &&
+      document.querySelector("#view-consult").classList.contains("active")) loadApproved();
+});

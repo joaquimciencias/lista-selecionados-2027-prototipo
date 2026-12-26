@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Protótipo — Listas de Selecionados 2027</title>
+  <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261222-2460">
+  <link rel="stylesheet" href="styles.css?v=20261226-2500">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
-    PROTÓTIPO — ainda não conectado ao envio real
+    Sistema voluntário e não oficial · só listas aprovadas aparecem na consulta
   </div>
 
   <header class="hero">
@@ -18,12 +18,12 @@
     <p>Envie as fotos da lista da escola. Depois da conferência do administrador, as fotos aprovadas ficam disponíveis para consulta.</p>
   </header>
 
-  <nav class="tabs" aria-label="O que você quer fazer?">
-    <button type="button" class="tab active" data-view="send">
+  <nav class="tabs" role="tablist" aria-label="O que você quer fazer?">
+    <button type="button" class="tab active" data-view="send" role="tab" aria-selected="true">
       <span class="tab-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
       <span><strong>Quero enviar uma foto</strong><small>Toque para abrir a parte de enviar a foto da lista</small></span>
     </button>
-    <button type="button" class="tab" data-view="consult">
+    <button type="button" class="tab" data-view="consult" role="tab" aria-selected="false">
       <span class="tab-icon" aria-hidden="true">⌕</span>
       <span><strong>Consultar escolas</strong><small>Ver listas já aprovadas</small></span>
     </button>
@@ -33,8 +33,13 @@
     <section id="view-send" class="view active" aria-labelledby="send-title">
       <h2 id="send-title">Enviar fotos da lista</h2>
       <p class="intro">São só <strong>4 passos</strong>. Não precisa digitar os nomes da lista.</p>
+      <p id="paused-notice" class="paused-notice" hidden>⏸ Os envios estão pausados no momento. A consulta continua funcionando. Tente enviar mais tarde ou fale com o administrador no privado.</p>
       <div class="photo-tips" id="photo-tips" aria-label="Como tirar uma boa foto">
         <p><strong>Foto boa é foto que dá para ler:</strong> reta, sem sombra e com a página inteira aparecendo. Se tiver várias páginas, mande uma foto de cada página.</p>
+        <div class="photo-examples" aria-hidden="true">
+          <div class="photo-example good"><span class="mock-page"><i></i><i></i><i></i><i></i></span><strong>✓ Assim</strong><small>página inteira, reta e clara</small></div>
+          <div class="photo-example bad"><span class="mock-page tilted"><i></i><i></i><i></i></span><strong>✗ Assim não</strong><small>cortada, torta ou com sombra</small></div>
+        </div>
       </div>
 
       <form id="submission-form" novalidate>
@@ -47,12 +52,20 @@
           Regional
           <select id="regional" required>
             <option value="">Escolha a regional</option>
-            <option>Planaltina</option>
-            <option>Sobradinho</option>
+            <option>Brazlândia</option>
             <option>Ceilândia</option>
-            <option>Taguatinga</option>
             <option>Gama</option>
+            <option>Guará</option>
+            <option>Núcleo Bandeirante</option>
+            <option>Paranoá</option>
+            <option>Planaltina</option>
             <option>Plano Piloto</option>
+            <option>Recanto das Emas</option>
+            <option>Samambaia</option>
+            <option>Santa Maria</option>
+            <option>São Sebastião</option>
+            <option>Sobradinho</option>
+            <option>Taguatinga</option>
             <option>Outra</option>
           </select>
         </label>
@@ -79,7 +92,7 @@
             <button type="button" class="version" data-version="Preliminar">Preliminar</button>
             <button type="button" class="version" data-version="Definitiva">Definitiva</button>
           </div>
-          <small>Toque em Preliminar ou Definitiva. Sem escolher, o envio não vai.</small>
+          <small><strong>Preliminar</strong> é a primeira lista e ainda pode mudar. <strong>Definitiva</strong> é a lista final. Toque em uma das duas: sem escolher, o envio não vai.</small>
         </fieldset>
 
         <div class="step-heading"><span>3</span><div><strong>Coloque as fotos aqui</strong><small>Uma foto para cada página da lista.</small></div></div>
@@ -118,6 +131,7 @@
         <div>
           <h2 id="consult-title">Escolas com lista aprovada</h2>
           <p class="consult-subtitle">Toque numa foto para ver a lista grande e conferir seu nome</p>
+          <p class="version-help"><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final.</p>
         </div>
         <button type="button" id="refresh-consult" class="refresh-consult">Atualizar</button>
       </div>
@@ -126,12 +140,20 @@
         <input id="search" type="search" placeholder="Escola" autocomplete="off" aria-label="Buscar pelo nome da escola">
         <select id="filter-regional" aria-label="Regional da escola">
           <option value="">Regional</option>
-          <option>Planaltina</option>
-          <option>Sobradinho</option>
+          <option>Brazlândia</option>
           <option>Ceilândia</option>
-          <option>Taguatinga</option>
           <option>Gama</option>
+          <option>Guará</option>
+          <option>Núcleo Bandeirante</option>
+          <option>Paranoá</option>
+          <option>Planaltina</option>
           <option>Plano Piloto</option>
+          <option>Recanto das Emas</option>
+          <option>Samambaia</option>
+          <option>Santa Maria</option>
+          <option>São Sebastião</option>
+          <option>Sobradinho</option>
+          <option>Taguatinga</option>
           <option>Outra</option>
         </select>
         <select id="filter-shift" aria-label="Turno da lista">
@@ -159,6 +181,7 @@
       <div>
         <strong id="gallery-title"></strong>
         <span id="gallery-counter"></span>
+        <span id="gallery-meta"></span>
       </div>
       <button id="gallery-close" type="button" aria-label="Fechar fotos">Fechar</button>
     </div>
@@ -173,10 +196,10 @@
   </div>
 
   <footer>
-    <p>As fotos enviadas ficam privadas até o administrador aprovar. Só listas aprovadas aparecem na consulta.</p>
+    <p><strong>Sistema voluntário e não oficial</strong>, organizado pelo administrador do grupo para facilitar a consulta. As fotos enviadas ficam privadas até a conferência; só listas aprovadas aparecem aqui e podem ser vistas e baixadas por quem tiver o link. Não envie documentos pessoais. As fotos ficam guardadas enquanto forem úteis para esta seleção e podem ser removidas pelo administrador. Achou algo errado ou quer pedir correção/remoção? Fale com o administrador no privado.</p>
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="app.js?v=20261222-2460"></script>
+  <script src="app.js?v=20261226-2500"></script>
 </body>
 </html>

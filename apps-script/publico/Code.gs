@@ -21,13 +21,14 @@ const CONFIG = {
   MAX_TOTAL_BYTES: 10000000,
 };
 
-const REGIONALS = ['Planaltina', 'Sobradinho', 'Ceilândia', 'Taguatinga', 'Gama', 'Plano Piloto', 'Outra'];
+// Coordenações Regionais de Ensino do DF + Outra. Joaquim: confirmar a lista.
+const REGIONALS = ['Brazlândia', 'Ceilândia', 'Gama', 'Guará', 'Núcleo Bandeirante', 'Paranoá', 'Planaltina', 'Plano Piloto', 'Recanto das Emas', 'Samambaia', 'Santa Maria', 'São Sebastião', 'Sobradinho', 'Taguatinga', 'Outra'];
 const SHIFTS = ['Matutino', 'Vespertino', 'Matutino e vespertino', 'Não sei'];
 const VERSIONS = ['Preliminar', 'Definitiva'];
 const HEADERS = [
   'id', 'criado_em', 'regional', 'escola', 'turno',
   'remetente_nome', 'remetente_whatsapp', 'status',
-  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao',
+  'pasta_id', 'arquivos_json', 'conferido_em', 'observacao', 'versao', 'tentativa_id',
 ];
 
 function doGet(e) {
@@ -36,8 +37,9 @@ function doGet(e) {
     if (action === 'health') return json_({ ok: true, service: 'listas-selecionados-publico' });
     if (action === 'approved') {
       const data = listApproved_();
-      return json_({ ok: true, submissions: data.submissions, pendingCount: data.pendingCount });
+      return json_({ ok: true, submissions: data.submissions, pendingCount: data.pendingCount, submissionsPaused: data.submissionsPaused });
     }
+    if (action === 'duplicate-check') return json_({ ok: true, pendingDuplicate: hasPendingDuplicate_(e.parameter || {}) });
     return json_({ ok: false, error: 'Ação não reconhecida.' });
   } catch (error) {
     return json_({ ok: false, error: safeError_(error) });
@@ -50,12 +52,20 @@ function doPost(e) {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (payload.action !== 'submit') throw new Error('Ação não reconhecida.');
 
+    if (readPaused_()) throw new Error('Os envios estão pausados no momento. A consulta continua funcionando; tente mais tarde.');
     const submission = validateSubmission_(payload);
     enforceRateLimits_(payload.deviceId);
+    const attemptId = cleanText_(payload.attemptId, 80);
 
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
     try {
+      // Idempotência: reenvio da mesma tentativa (internet caiu depois de
+      // salvar) devolve o protocolo existente, sem criar duplicada.
+      if (attemptId) {
+        const existing = readRows_().find(function (row) { return String(row.tentativa_id || '') === attemptId && row.status !== 'deleted'; });
+        if (existing) return json_({ ok: true, id: existing.id, protocol: protocolOf_(existing.id), status: existing.status, duplicate: true, message: 'Este envio já tinha sido recebido e está aguardando conferência.' });
+      }
       const id = Utilities.getUuid();
       const receivedFolder = DriveApp.getFolderById(CONFIG.RECEIVED_FOLDER_ID);
       createdFolder = receivedFolder.createFolder(
@@ -87,11 +97,14 @@ function doPost(e) {
         '',
         '',
         submission.version,
+        attemptId,
       ]);
 
+      touchVersion_();
       return json_({
         ok: true,
         id: id,
+        protocol: protocolOf_(id),
         status: 'pending',
         message: 'Fotos recebidas e aguardando conferência do administrador.',
       });
@@ -128,6 +141,7 @@ function listApproved_() {
         shift: row.turno,
         version: row.versao || 'Preliminar',
         createdAt: row.criado_em,
+        publishedAt: row.conferido_em || row.criado_em,
         photos: parseFiles_(row.arquivos_json).map(function (file) {
           return {
             id: file.id,
@@ -144,9 +158,45 @@ function listApproved_() {
     // Só a quantidade, sem nome nem foto: a consulta avisa que ainda
     // há escolas aguardando conferência do administrador.
     pendingCount: rows.filter(function (row) { return row.status === 'pending'; }).length,
+    submissionsPaused: readPaused_(),
   };
   try { cache.put(cacheKey, JSON.stringify(result), 600); } catch (_) {}
   return result;
+}
+
+function protocolOf_(id) { return 'LST-' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase(); }
+
+function normalize_(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function shiftsOverlap_(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const cover = function (x) { return x === 'Matutino e vespertino' ? ['Matutino', 'Vespertino'] : [x]; };
+  return cover(a).some(function (x) { return cover(b).indexOf(x) !== -1; });
+}
+function hasPendingDuplicate_(params) {
+  const school = normalize_(params.school);
+  if (!school || VERSIONS.indexOf(params.version) === -1) return false;
+  return readRows_().some(function (row) {
+    return row.status === 'pending' && normalize_(row.escola) === school &&
+      row.regional === params.regional && shiftsOverlap_(row.turno, params.shift) &&
+      (row.versao || 'Preliminar') === params.version;
+  });
+}
+function readPaused_() {
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName('Controle');
+    return Boolean(sheet) && String(sheet.getRange('B1').getValue() || '') === 'pausado';
+  } catch (_) { return false; }
+}
+function touchVersion_() {
+  try {
+    const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    let sheet = spreadsheet.getSheetByName('Controle');
+    if (!sheet) sheet = spreadsheet.insertSheet('Controle');
+    sheet.getRange('A1').setValue(String(Date.now()));
+  } catch (_) {}
 }
 
 function readVersion_() {
@@ -247,8 +297,10 @@ function getSheet_() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     sheet.setFrozenRows(1);
-  } else if (String(sheet.getRange(1, HEADERS.length).getValue() || '') !== 'versao') {
-    sheet.getRange(1, HEADERS.length).setValue('versao');
+  } else {
+    HEADERS.forEach(function (header, index) {
+      if (String(sheet.getRange(1, index + 1).getValue() || '') !== header) sheet.getRange(1, index + 1).setValue(header);
+    });
   }
   return sheet;
 }
