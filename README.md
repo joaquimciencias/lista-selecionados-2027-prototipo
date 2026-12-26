@@ -154,3 +154,6 @@ Apps Script **não** atualiza sozinho pelo GitHub. Para cada projeto alterado:
 6. **Limpeza de testes/piloto:** Joaquim vai avisar. Nada foi apagado.
 
 Deploy desta rodada: colar `apps-script/publico/Code.gs` no projeto público e `apps-script/administrador/Code.gs` + `Admin.html` no projeto de administração, cada um como **nova versão da implantação existente** (público: executar como ele, acesso Qualquer pessoa; administração: executar como ele, acesso Somente eu). Até o deploy do público, a seção de avisos mostra erro ao enviar; o restante da página já funciona.
+
+## Estilo app (26/12/2026)
+A página pública ganhou barra fixa embaixo (Consultar | Enviar foto, ícone + palavra), letra maior estilo app, cabeçalho enxuto, explicação Preliminar/Definitiva dobrável e correções de celular pequeno (filtros sem cortar em 320px, Preliminares/Definitivas dentro da cápsula, pílulas sem vazar, nome curto do catálogo no cartão com nome inteiro na galeria). É só página pública (GitHub Pages): nenhum deploy manual no Apps Script é necessário por esta mudança. Detalhes em `PLANO-DESIGN.md`.

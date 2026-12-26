@@ -33,3 +33,13 @@ Referências de Joaquim (22/12/2026):
 ## Fora do plano
 - Trocar a stack para React/Tailwind (21st é referência visual, não dependência).
 - Qualquer mudança de regra: aprovação, versão obrigatória, privacidade e Apps Script continuam iguais.
+
+## Estilo app (aprovado e implementado em 26/12/2026)
+Joaquim gostou do tamanho, da fonte e dos ícones fixos do app que ele usa e aprovou assemelhar o site a isso, sem copiar marca/logo de terceiros:
+- Barra fixa embaixo estilo app: **Consultar** e **Enviar foto**, ícone grande + palavra embaixo, estado ativo verde claro com ícone verde; troca de parte por ela, mantendo rolagem ao alvo e memória da aba no F5; respiro inferior com safe-area para não cobrir conteúdo nem o botão de enviar.
+- Letra de app: texto principal ~17px, títulos fortes, nada importante abaixo de 13px ("total", "Atualizado às" e aviso de pendentes subiram).
+- Cabeçalho enxuto: faixa amarela fina em uma linha, título curto; na consulta, Atualizar (44px) ao lado do título, subtítulo em largura total e explicação Preliminar/Definitiva dobrável ("Preliminar ou Definitiva?").
+- Cartões estilo app: cantos arredondados, sombra suave, foto grande, nome na forma curta do catálogo (CEF/CED/EC...) com fonte adaptativa e ajuste automático para no máximo duas linhas (piso de 12px só em nome extremo no celular de 320px; nome inteiro na galeria), pílulas sem vazar (regional longa quebra dentro da pílula), data em uma linha ("Publicada 20/12"; hora completa na galeria), "Ver N fotos" sem quebrar.
+- Correções da auditoria mobile em 320px: filtros Escola|Regional|Turno|Limpar em uma linha sem cortar rótulo (13px, Limpar espremido), Preliminares/Definitivas dentro da cápsula e do mesmo tamanho, pílula de regional longa sem vazar.
+- Mantidos: cores verde/amarelo + azuis pedidos, 4 passos, versão obrigatória sem pré-seleção, sem coletar nome/WhatsApp, filtros objetivos em uma linha, sucesso azul abaixo do botão, catálogo com sugestões e seção de avisos.
+- Verificação: renderização headless local em 320/360/390/430px com dados simulados (nomes longos reais, regional longa, turno combinado), sem rolagem horizontal, sem alvo principal abaixo de 44px e sem fonte importante abaixo de 13px. Ressalva: fonte Inter não carrega no ambiente de teste; medições com fonte substituta parecida, um pouco mais larga.

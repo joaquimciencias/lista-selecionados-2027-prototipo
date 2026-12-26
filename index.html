@@ -5,27 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226-2520">
+  <link rel="stylesheet" href="styles.css?v=20261226-2530">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
-    Sistema voluntário e não oficial · só listas aprovadas aparecem na consulta
+    Não oficial · só listas aprovadas
   </div>
 
   <header class="hero">
     <p class="eyebrow">Educadores Sociais Voluntários</p>
     <h1>Listas de selecionados 2027</h1>
-    <p>Envie as fotos da lista da escola. Depois da conferência do administrador, as fotos aprovadas ficam disponíveis para consulta.</p>
+    <p>Envie a foto da lista da escola e consulte as listas já aprovadas.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="O que você quer fazer?">
     <button type="button" class="tab active" data-view="send" role="tab" aria-selected="true">
       <span class="tab-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
-      <span><strong>Quero enviar uma foto</strong><small>Toque para abrir a parte de enviar a foto da lista</small></span>
+      <span><strong>Enviar foto</strong><small>Toque para abrir a parte de enviar a foto da lista</small></span>
     </button>
     <button type="button" class="tab" data-view="consult" role="tab" aria-selected="false">
-      <span class="tab-icon" aria-hidden="true">⌕</span>
-      <span><strong>Consultar escolas</strong><small>Ver listas já aprovadas</small></span>
+      <span class="tab-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+      <span><strong>Consultar</strong><small>Ver listas já aprovadas</small></span>
     </button>
   </nav>
 
@@ -132,11 +132,14 @@
       <div class="consult-head">
         <div>
           <h2 id="consult-title">Escolas com lista aprovada</h2>
-          <p class="consult-subtitle">Toque numa foto para ver a lista grande e conferir seu nome</p>
-          <p class="version-help"><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final. Quando a definitiva de uma escola sai, a preliminar dela sai da consulta.</p>
         </div>
         <button type="button" id="refresh-consult" class="refresh-consult">Atualizar</button>
       </div>
+      <p class="consult-subtitle">Toque numa foto para ver a lista grande e conferir seu nome</p>
+      <details class="version-help">
+        <summary>Preliminar ou Definitiva?</summary>
+        <p><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final. Quando a definitiva de uma escola sai, a preliminar dela sai da consulta.</p>
+      </details>
       <p id="consult-status" class="consult-status" aria-live="polite"></p>
       <div class="consult-filters">
         <input id="search" type="search" placeholder="Escola" autocomplete="off" aria-label="Buscar pelo nome da escola">
@@ -216,7 +219,7 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="escolas.js?v=20261226-2520"></script>
-  <script src="app.js?v=20261226-2520"></script>
+  <script src="escolas.js?v=20261226-2530"></script>
+  <script src="app.js?v=20261226-2530"></script>
 </body>
 </html>

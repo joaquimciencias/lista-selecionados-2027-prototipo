@@ -134,6 +134,35 @@ function demoSubmissions() {
   ];
 }
 
+
+// Nome curto no cartão (forma do catálogo); nome inteiro fica na galeria.
+function nomeCurtoEscola(nome, regional) {
+  let curto = String(nome || "").trim()
+    .replace(/^Centro de Ensino Fundamental\b/i, "CEF")
+    .replace(/^Centro Educacional\b/i, "CED")
+    .replace(/^Centro de Ensino M[ée]dio\b/i, "CEM")
+    .replace(/^Centro de Educa[çc][ãa]o Infantil\b/i, "CEI")
+    .replace(/^Centro de Ensino Especial\b/i, "CEE")
+    .replace(/^Centro Interescolar de L[íi]nguas\b/i, "CIL")
+    .replace(/^Centro de Educa[çc][ãa]o Profissional\b/i, "CEP")
+    .replace(/^Escola Classe\b/i, "EC")
+    .replace(/^Escola Parque\b/i, "EPAR")
+    .replace(/^Jardim de Inf[âa]ncia\b/i, "JI")
+    .replace(/\s*-\s*Ccmdf$/i, "")
+    .replace(/^CEP\s*-\s*Esc\.?\s*T[ée]cnica\s+(?:do|da|de)\s+\S+\s+(?=\S)/i, "CEP ")
+    .replace(/\s*\([^)]*\)\s*$/, "");
+  // A regional já aparece na pílula; não precisa repetir no nome.
+  if (regional) {
+    const sufixo = new RegExp("\\s+(?:de|do|da)\\s+" + regional.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i");
+    curto = curto.replace(sufixo, "");
+  }
+  return curto || String(nome || "");
+}
+function fonteNomeEscola(curto) {
+  const n = curto.length;
+  return n > 30 ? "0.8125rem" : n > 24 ? "0.875rem" : n > 19 ? "1rem" : n > 14 ? "1.125rem" : "1.25rem";
+}
+
 function cardHtml(item) {
   const first = item.photos[0];
   const extra = item.photos.length - 1;
@@ -144,13 +173,13 @@ function cardHtml(item) {
   return `
     <article class="card consult-card">
       <div class="thumb-row">${thumbs}</div>
-      <h3 class="school-name" style="font-size:${item.school.length > 60 ? "0.8rem" : item.school.length > 44 ? "0.9rem" : item.school.length > 32 ? "1.05rem" : item.school.length > 22 ? "1.2rem" : "1.4rem"}">${escapeHtml(item.school)}</h3>
+      <h3 class="school-name" title="${escapeHtml(item.school)}" style="font-size:${fonteNomeEscola(nomeCurtoEscola(item.school, item.regional))}">${escapeHtml(nomeCurtoEscola(item.school, item.regional))}</h3>
       <div class="pills">
         <span class="status pill-regional">${escapeHtml(item.regional)}</span>
         <span class="status pill-turno">${escapeHtml(item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift)}</span>
         <span class="status ${(item.version || "Preliminar") === "Definitiva" ? "pill-definitiva" : "pill-preliminar"}">${escapeHtml(item.version || "Preliminar")}</span>
       </div>
-      ${item.publishedAt ? `<p class="published-at">Publicada em ${escapeHtml(formatPublished(item.publishedAt))}</p>` : ""}
+      ${item.publishedAt ? `<p class="published-at" title="Publicada ${escapeHtml(formatPublished(item.publishedAt))}">Publicada ${escapeHtml(formatPublished(item.publishedAt).split(" · ")[0])}</p>` : ""}
       <div class="card-actions">
         <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>
       </div>
@@ -159,7 +188,7 @@ function cardHtml(item) {
 
 function formatPublished(value) {
   const d = new Date(value);
-  return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " · " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 function shiftMatches(itemShift, filterShift) {
   // "Não sei" só aparece sem filtro de turno (decisão documentada no README).
@@ -226,6 +255,26 @@ function renderConsult() {
   updateDuplicateWarning();
 }
 
+
+// Garante nome do cartão em no máximo duas linhas, encolhendo a fonte
+// só o necessário (piso de 12px apenas para nomes extremos).
+function ajustarNomesCartoes() {
+  document.querySelectorAll(".school-name").forEach((el) => {
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const maxHeight = () => parseFloat(getComputedStyle(el).lineHeight) * 2 + 1;
+    let guard = 0;
+    while (el.scrollHeight > maxHeight() && size > 12 && guard++ < 12) {
+      size -= 0.5;
+      el.style.fontSize = size + "px";
+    }
+  });
+}
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(ajustarNomesCartoes, 150);
+});
+
 function shiftsOverlap(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
@@ -270,7 +319,7 @@ async function loadApproved() {
     return;
   }
 
-  banner.textContent = "Envio privado para conferência · só listas aprovadas aparecem na consulta";
+  banner.textContent = "Não oficial · só listas aprovadas";
   document.querySelector("#consult-list").innerHTML = "<p>Carregando escolas aprovadas…</p>";
   try {
     const response = await fetch(`${API_URL}?action=approved`, { method: "GET" });
@@ -494,7 +543,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
       : document.querySelector("#consult-title");
     if (target) {
       setTimeout(() => {
-        const y = target.getBoundingClientRect().top + window.scrollY - 64;
+        const y = target.getBoundingClientRect().top + window.scrollY - 12;
         window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
       }, 60);
     }
