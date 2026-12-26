@@ -157,3 +157,5 @@ Deploy desta rodada: colar `apps-script/publico/Code.gs` no projeto público e `
 
 ## Estilo app (26/12/2026)
 A página pública ganhou barra fixa embaixo (Consultar | Enviar foto, ícone + palavra), letra maior estilo app, cabeçalho enxuto, explicação Preliminar/Definitiva dobrável e correções de celular pequeno (filtros sem cortar em 320px, Preliminares/Definitivas dentro da cápsula, pílulas sem vazar, nome curto do catálogo no cartão com nome inteiro na galeria). É só página pública (GitHub Pages): nenhum deploy manual no Apps Script é necessário por esta mudança. Detalhes em `PLANO-DESIGN.md`.
+
+- 26/12/2026: layout mobile readaptado às proporções de app de consumo dos prints de Joaquim (cabeçalho compacto, atalhos em grade, busca em pílula, chips, cartões 2 colunas tocáveis, barra inferior com Enviar central elevado, botões compactos). Só página pública; nenhum deploy manual no Apps Script por esta mudança.

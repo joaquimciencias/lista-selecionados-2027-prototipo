@@ -160,29 +160,25 @@ function nomeCurtoEscola(nome, regional) {
 }
 function fonteNomeEscola(curto) {
   const n = curto.length;
-  return n > 30 ? "0.8125rem" : n > 24 ? "0.875rem" : n > 19 ? "1rem" : n > 14 ? "1.125rem" : "1.25rem";
+  return n > 30 ? "13px" : n > 24 ? "14px" : n > 19 ? "15px" : "15.5px";
 }
 
 function cardHtml(item) {
   const first = item.photos[0];
   const extra = item.photos.length - 1;
+  const versao = item.version || "Preliminar";
+  const turno = item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift;
   const thumbs = first
-    ? `<img src="${first.url}" alt="Primeira foto da lista de ${escapeHtml(item.school)}" title="Toque para ver todas as fotos grande" loading="lazy" data-gallery="${escapeHtml(item.id)}" data-gallery-index="0">` +
-      (extra > 0 ? `<span class="photo-more" data-gallery="${escapeHtml(item.id)}" data-gallery-index="0">+${extra}</span>` : "")
+    ? `<img src="${first.url}" alt="Primeira foto da lista de ${escapeHtml(item.school)}" title="Toque para ver todas as fotos grande" loading="lazy">` +
+      `<span class="card-badge ${versao === "Definitiva" ? "badge-def" : "badge-prelim"}">${escapeHtml(versao)}</span>` +
+      (extra > 0 ? `<span class="photo-more">+${extra}</span>` : "")
     : "";
   return `
-    <article class="card consult-card">
+    <article class="card consult-card" data-gallery="${escapeHtml(item.id)}" data-gallery-index="0" role="button" tabindex="0" aria-label="Ver foto da lista de ${escapeHtml(item.school)}">
       <div class="thumb-row">${thumbs}</div>
       <h3 class="school-name" title="${escapeHtml(item.school)}" style="font-size:${fonteNomeEscola(nomeCurtoEscola(item.school, item.regional))}">${escapeHtml(nomeCurtoEscola(item.school, item.regional))}</h3>
-      <div class="pills">
-        <span class="status pill-regional">${escapeHtml(item.regional)}</span>
-        <span class="status pill-turno">${escapeHtml(item.shift === "Matutino e vespertino" ? "Mat. e Vesp." : item.shift)}</span>
-        <span class="status ${(item.version || "Preliminar") === "Definitiva" ? "pill-definitiva" : "pill-preliminar"}">${escapeHtml(item.version || "Preliminar")}</span>
-      </div>
-      ${item.publishedAt ? `<p class="published-at" title="Publicada ${escapeHtml(formatPublished(item.publishedAt))}">Publicada ${escapeHtml(formatPublished(item.publishedAt).split(" · ")[0])}</p>` : ""}
-      <div class="card-actions">
-        <button class="primary-button consult-open" data-gallery="${escapeHtml(item.id)}">${item.photos.length > 1 ? "Ver " + item.photos.length + " fotos" : "Ver foto"}</button>
-      </div>
+      <p class="card-strong">${escapeHtml(item.regional)} · ${escapeHtml(turno)}</p>
+      ${item.publishedAt ? `<p class="published-at" title="Publicada ${escapeHtml(formatPublished(item.publishedAt))}">Publicada ${escapeHtml(formatPublished(item.publishedAt).split(" · ")[0])}${item.photos.length > 1 ? " · " + item.photos.length + " fotos" : ""}</p>` : ""}
     </article>`;
 }
 
@@ -240,6 +236,10 @@ function renderConsult() {
     const nome = btn.dataset.consultVersion === "Preliminar" ? "Preliminares" : "Definitivas";
     btn.innerHTML = '<span class="version-total" title="Total de listas aprovadas"><span>total</span><strong>' + String(total).padStart(2, "0") + '</strong></span><span class="version-name">' + nome + "</span>";
   });
+  const badgePrelim = document.querySelector("#shortcut-prelim-total");
+  if (badgePrelim) badgePrelim.textContent = String(prelimTotal).padStart(2, "0");
+  const badgeDef = document.querySelector("#shortcut-def-total");
+  if (badgeDef) badgeDef.textContent = String(defTotal).padStart(2, "0");
   const onde = regional ? 'em <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = "";
   document.querySelector("#consult-count").innerHTML = grouped.length === 0
@@ -531,29 +531,73 @@ function updateGallery() {
   document.querySelector("#gallery-zoom").textContent = "Ampliar";
 }
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((item) => { item.classList.toggle("active", item === tab); item.setAttribute("aria-selected", item === tab ? "true" : "false"); });
-    try { localStorage.setItem("listas-view", tab.dataset.view); } catch (e) {}
-    document.querySelectorAll(".view").forEach((view) => {
-      view.classList.toggle("active", view.id === `view-${tab.dataset.view}`);
-    });
-    const target = tab.dataset.view === "send"
-      ? document.querySelector("#photo-tips")
-      : document.querySelector("#consult-title");
-    if (target) {
-      setTimeout(() => {
-        const y = target.getBoundingClientRect().top + window.scrollY - 12;
-        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-      }, 60);
-    }
+function syncNav() {
+  const consultActive = document.querySelector("#view-consult").classList.contains("active");
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = consultActive ? t.dataset.view === "consult" : t.dataset.view === "send";
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
   });
+  document.querySelectorAll("[data-nav]").forEach((b) => {
+    const on = consultActive && ((b.dataset.nav === "preliminar" && consultVersion === "Preliminar") ||
+      (b.dataset.nav === "definitiva" && consultVersion === "Definitiva"));
+    b.classList.toggle("active", on);
+  });
+}
+function activateView(view, scroll = true) {
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+  try { localStorage.setItem("listas-view", view); } catch (e) {}
+  syncNav();
+  if (!scroll) return;
+  const target = view === "send" ? document.querySelector("#photo-tips") : document.querySelector("#consult-title");
+  if (target) setTimeout(() => {
+    const y = target.getBoundingClientRect().top + window.scrollY - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  }, 60);
+}
+function goVersion(versao) {
+  consultVersion = versao;
+  document.querySelectorAll(".version-switch-btn").forEach((b) => b.classList.toggle("active", b.dataset.consultVersion === versao));
+  activateView("consult");
+  renderConsult();
+}
+function goReport() {
+  document.querySelector("#report-section").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => activateView(tab.dataset.view));
+});
+document.querySelectorAll("[data-nav]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.nav === "preliminar") goVersion("Preliminar");
+    else if (btn.dataset.nav === "definitiva") goVersion("Definitiva");
+    else goReport();
+  });
+});
+document.querySelectorAll("[data-shortcut]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const s = btn.dataset.shortcut;
+    if (s === "preliminar") goVersion("Preliminar");
+    else if (s === "definitiva") goVersion("Definitiva");
+    else if (s === "enviar") activateView("send");
+    else goReport();
+  });
+});
+const headerRefresh = document.querySelector("#header-refresh");
+if (headerRefresh) headerRefresh.addEventListener("click", () => { activateView("consult", false); loadApproved(); });
+const headerReport = document.querySelector("#header-report");
+if (headerReport) headerReport.addEventListener("click", goReport);
+// Cartão tocável também pelo teclado
+document.addEventListener("keydown", (event) => {
+  const card = event.target.closest && event.target.closest(".consult-card[data-gallery]");
+  if (card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openGallery(card.dataset.gallery, 0); }
 });
 
 document.querySelectorAll(".version-switch-btn").forEach((button) => {
   button.addEventListener("click", () => {
     consultVersion = button.dataset.consultVersion;
     document.querySelectorAll(".version-switch-btn").forEach((item) => item.classList.toggle("active", item === button));
+    syncNav();
     renderConsult();
   });
 });
@@ -785,7 +829,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     feedback.classList.add("feedback-error");
   } finally {
     button.disabled = false;
-    button.textContent = "Enviar fotos";
+    button.textContent = "Enviar fotos para conferência";
     progressBox.hidden = true;
   }
 });
@@ -858,6 +902,7 @@ try {
   if (savedView === "consult" || savedView === "send") {
     document.querySelectorAll(".tab").forEach((t) => { t.classList.toggle("active", t.dataset.view === savedView); t.setAttribute("aria-selected", t.dataset.view === savedView ? "true" : "false"); });
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${savedView}`));
+    syncNav();
   }
 } catch (e) {}
 // Seção "Viu algo errado? Avise aqui": aviso curto, sem nome nem

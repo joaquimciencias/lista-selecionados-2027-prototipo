@@ -970,3 +970,234 @@ footer { font-size: 14.5px; padding-bottom: 10px; }
   .version-grid { gap: 8px; }
   #consult-list .consult-card { padding: 10px 8px; }
 }
+
+/* ===== Estilo app de consumo (referência visual dos prints de Joaquim, 26/12/2026) =====
+   Proporções compactas: cabeçalho enxuto, busca em pílula, atalhos em grade,
+   chips, cartões 2 colunas e barra inferior com botão central elevado.
+   Identidade verde/amarelo + azuis mantida; sem marca/cores de terceiros. */
+body { font-size: 15.5px; background: #f3f6f3; padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.hero, main, footer { width: min(880px, calc(100% - 32px)); }
+.prototype-banner { padding: 6px 12px; font-size: 12.5px; }
+h2 { font-size: 20px; letter-spacing: -.01em; }
+
+/* Cabeçalho compacto estilo app */
+.hero { padding: 18px 0 4px; text-align: left; }
+.hero-row { display: flex; align-items: flex-start; gap: 12px; }
+.hero-text { flex: 1; min-width: 0; }
+.eyebrow { font-size: 12px; margin: 0; color: var(--green); font-weight: 700; }
+.hero h1 { font-size: 24px; line-height: 1.15; margin: 2px 0 4px; text-align: left; }
+.hero-sub { font-size: 14px; color: #5b6a61; margin: 0; text-align: left; }
+.hero-actions { display: flex; gap: 8px; padding-top: 2px; }
+.circle-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff;
+  color: #22302a; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 10px rgb(23 33 27 / 10%); cursor: pointer; flex: 0 0 auto;
+}
+.circle-btn:active { transform: scale(.95); }
+
+/* Atalhos em grade com selinho */
+.shortcuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 6px; }
+.shortcut {
+  border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 600; color: #22302a; text-align: center; line-height: 1.2;
+}
+.shortcut-icon {
+  position: relative; width: 58px; height: 58px; border-radius: 18px;
+  display: flex; align-items: center; justify-content: center; background: #fff;
+  box-shadow: 0 2px 10px rgb(23 33 27 / 8%);
+}
+.icon-prelim { background: #fff3cf; color: #7a5410; }
+.icon-def { background: #dff3e6; color: #0e4d30; }
+.icon-send { background: #e3ecff; color: #1d4e89; }
+.icon-report { background: #ffe4ec; color: #8f1d3f; }
+.shortcut-badge {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  font-style: normal; font-size: 11px; font-weight: 800; line-height: 1;
+  background: var(--green); color: #fff; border-radius: 999px; padding: 3px 8px;
+  border: 2px solid #f3f6f3; white-space: nowrap;
+}
+.shortcut:active .shortcut-icon { transform: scale(.95); }
+
+/* Seções brancas arredondadas, respiro proporcional */
+.view { background: #fff; border: 0; border-radius: 24px; padding: 18px 16px; margin: 14px 0; box-shadow: 0 2px 14px rgb(23 33 27 / 6%); }
+#view-consult { padding: 18px 16px; }
+.report-section { border: 0; border-radius: 24px; padding: 18px 16px; margin-top: 14px; box-shadow: 0 2px 14px rgb(23 33 27 / 6%); }
+.report-section h2 { font-size: 18px; }
+.report-section p { font-size: 14px; }
+footer { font-size: 13px; color: #5b6a61; }
+
+/* Botões compactos, sem exagero */
+.primary-button { min-height: 48px; font-size: 16px; border-radius: 999px; padding: 10px 20px; box-shadow: 0 6px 16px rgb(23 107 69 / 22%); }
+.refresh-consult { min-height: 40px; padding: 8px 16px; font-size: 14px; border-radius: 999px; }
+.consult-head h2 { font-size: 20px; }
+.consult-subtitle { font-size: 14px; color: #5b6a61; }
+.consult-status { font-size: 13px; border-radius: 14px; padding: 9px 12px; }
+.consult-status strong { font-size: 13.5px; }
+.consult-status small { font-size: 12.5px; }
+.version-help { font-size: 14px; border-radius: 16px; }
+.version-help summary { min-height: 42px; font-size: 14px; }
+.consult-count { font-size: 14.5px; border-radius: 14px; padding: 9px 12px; }
+.consult-help { font-size: 13.5px; }
+.version-title { font-size: 16px; }
+
+/* Busca em pílula com lupa + chips de filtro */
+.consult-filters {
+  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) auto; gap: 8px;
+  background: transparent; border: 0; box-shadow: none; padding: 0; margin-top: 12px;
+  position: static; max-width: none;
+}
+.search-pill {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 1.5px solid #d8e2da; border-radius: 999px;
+  padding: 0 16px; min-height: 50px; color: #5b6a61; margin: 0;
+  box-shadow: 0 2px 10px rgb(23 33 27 / 6%);
+}
+.search-pill input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font-size: 15px; height: 48px; padding: 0; text-align: left; animation: none;
+}
+.search-pill:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgb(37 99 235 / 18%); }
+.consult-filters > select, .consult-filters > button {
+  height: 42px; min-height: 42px; border-radius: 14px; font-size: 14px;
+  border: 1.5px solid #d8e2da; background: #fff; padding: 0 10px;
+  text-align: center; text-align-last: center; width: 100%; min-width: 0;
+}
+.consult-filters > button.clear-filters {
+  width: auto; padding: 0 16px; background: #1d4e89; color: #fff;
+  font-weight: 700; border-color: #123a68; display: flex; align-items: center; justify-content: center;
+}
+
+/* Preliminares/Definitivas: cápsula segmentada compacta */
+.version-switch {
+  width: 100%; max-width: 440px; margin: 12px auto 0; gap: 4px; padding: 4px;
+  background: #e9f0ea; border-radius: 999px; display: flex;
+}
+.version-switch-btn {
+  flex: 1 1 0; min-height: 42px; border: 0; border-radius: 999px; background: transparent;
+  color: #44554a; display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 6px 8px; cursor: pointer; font: inherit;
+}
+.version-switch-btn.active { background: #fff; color: var(--green-dark); box-shadow: 0 2px 8px rgb(23 33 27 / 12%); }
+.version-name { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.version-switch-btn.active .version-name { font-weight: 800; }
+.version-total {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+  background: #dff3e6; color: #0e4d30; border-radius: 999px; padding: 3px 8px; line-height: 1;
+}
+.version-total span { font-size: 11px; font-weight: 700; }
+.version-total strong { font-size: 13px; font-weight: 800; }
+
+/* Cartões grade 2 colunas estilo ofertas */
+.version-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 14px; }
+@media (min-width: 900px) { .version-grid { grid-template-columns: repeat(3, 1fr); } }
+#consult-list .consult-card {
+  border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none;
+  cursor: pointer; display: flex; flex-direction: column;
+}
+#consult-list .thumb-row {
+  position: relative; display: block; margin: 0 0 8px; border-radius: 18px;
+  overflow: hidden; border: 1.5px solid #e2eae3; background: #fff;
+}
+#consult-list .thumb-row img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; border: 0; border-radius: 0; }
+.card-badge {
+  position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800;
+  border-radius: 999px; padding: 3px 9px; line-height: 1.3;
+}
+.badge-prelim { background: #fff3cf; color: #7a5410; }
+.badge-def { background: #ffe4ec; color: #8f1d3f; }
+#consult-list .photo-more {
+  position: absolute; top: 8px; right: 8px; background: #ffcf4d; color: #17211b;
+  font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 3px 9px;
+  border: 2px solid #fff; box-shadow: 0 2px 8px rgb(23 33 27 / 25%);
+}
+.school-name { min-height: 0; margin: 0; line-height: 1.25; font-weight: 600; color: #33463a; text-align: left; }
+.card-strong { margin: 4px 0 0; font-size: 14.5px; font-weight: 800; color: #17211b; line-height: 1.3; }
+.published-at { margin: 2px 0 0; font-size: 12.5px; color: #5b6a61; text-align: left; white-space: nowrap; }
+.consult-empty { grid-column: 1 / -1; }
+
+/* Envio compacto */
+.intro { font-size: 14.5px; }
+.photo-tips { border-radius: 18px; padding: 12px 14px; font-size: 14px; }
+.step-heading { gap: 10px; margin-top: 20px; }
+.step-heading > span {
+  width: 26px; height: 26px; min-width: 26px; font-size: 14px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-heading strong { font-size: 16px; }
+.step-heading small { font-size: 13px; font-weight: 500; }
+#submission-form label, #report-form label { font-size: 14px; font-weight: 700; }
+#submission-form input[type="text"], #submission-form select, .report-section textarea {
+  min-height: 48px; border-radius: 16px; font-size: 15px; padding: 10px 14px;
+  border: 1.5px solid #d8e2da; margin-top: 6px;
+}
+.school-hint { font-size: 13px; }
+.suggestion { min-height: 46px; padding: 9px 14px; border-radius: 14px; border-width: 1.5px; }
+.suggestion strong { font-size: 14.5px; }
+.suggestion small { font-size: 12.5px; }
+fieldset legend { font-size: 14px; font-weight: 700; }
+.shift-options { gap: 8px; }
+.shift, .version {
+  min-height: 44px; font-size: 15px; border-radius: 14px; padding: 8px 10px;
+}
+.file-picker { min-height: 128px; border-radius: 20px; padding: 16px 14px; }
+.file-picker .drop-title { font-size: 16px; }
+.file-picker small { font-size: 13px; }
+.helper-box { border-radius: 18px; padding: 14px 16px; font-size: 14px; }
+.feedback { font-size: 15px; border-radius: 16px; }
+
+/* Barra inferior fixa com botão central elevado */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; width: 100%; margin: 0;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  background: rgb(255 255 255 / 97%); border-top: 1px solid #e2eae3;
+  border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgb(23 33 27 / 12%);
+}
+.nav-item, .tab {
+  border: 0; background: transparent; box-shadow: none; cursor: pointer; font: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 3px; padding: 4px 2px; min-height: 54px; color: #7a8a7f; border-radius: 14px;
+}
+.nav-item strong, .tab strong { font-size: 12px; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.nav-item .tab-icon, .tab .tab-icon { width: 26px; height: 26px; background: transparent; color: inherit; display: flex; align-items: center; justify-content: center; }
+.nav-item.active, .tab.active { background: transparent; color: #17211b; }
+.nav-item.active strong, .tab.active strong { font-weight: 800; }
+.nav-item.active .tab-icon svg, .tab.active .tab-icon svg { stroke-width: 2.6; }
+.nav-center { position: relative; }
+.nav-center-circle {
+  width: 56px; height: 56px; border-radius: 50%; margin-top: -30px;
+  background: linear-gradient(160deg, #1e8a57, var(--green-dark)); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  border: 4px solid #fff; box-shadow: 0 8px 20px rgb(23 107 69 / 35%);
+}
+.nav-center.active { color: var(--green-dark); }
+.nav-center:active .nav-center-circle { transform: scale(.95); }
+
+/* Galeria compacta */
+.gallery-actions button, #gallery-close { min-height: 44px; font-size: 15px; border-radius: 999px; padding: 8px 18px; }
+
+@media (max-width: 400px) {
+  .hero, main, footer { width: calc(100% - 24px); }
+  .hero h1 { font-size: 21px; }
+  .shortcut-icon { width: 52px; height: 52px; border-radius: 16px; }
+  .shortcut { font-size: 11.5px; }
+  .view, #view-consult { padding: 16px 12px; }
+  .version-grid { gap: 14px 10px; }
+  .version-name { font-size: 14px; }
+  .version-total span { display: none; }
+  .nav-item strong, .tab strong { font-size: 11px; }
+  .card-strong { font-size: 13.5px; }
+}
+
+/* Correções da verificação visual */
+.tabs .nav-item, .tabs .tab { order: 0 !important; }
+.search-pill { display: flex !important; align-items: center !important; }
+.search-pill input { text-align: left !important; height: 48px !important; min-height: 0 !important; }
+.search-pill svg { flex: 0 0 auto; }
+.consult-status:empty { display: none; }
+.eyebrow { font-size: 11px; letter-spacing: .02em; }
+.search-pill input::placeholder { text-align: left; }
+#consult-list .photo-more { height: auto !important; width: auto !important; line-height: 1.3; }
+.published-at { white-space: normal; }
+#consult-list .photo-more { bottom: auto; }

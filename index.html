@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226-2530">
+  <link rel="stylesheet" href="styles.css?v=20261226-2540">
 </head>
 <body>
   <div class="prototype-banner" id="system-banner" role="note">
@@ -13,19 +13,45 @@
   </div>
 
   <header class="hero">
-    <p class="eyebrow">Educadores Sociais Voluntários</p>
-    <h1>Listas de selecionados 2027</h1>
-    <p>Envie a foto da lista da escola e consulte as listas já aprovadas.</p>
+    <div class="hero-row">
+      <div class="hero-text">
+        <p class="eyebrow">Educadores Sociais Voluntários</p>
+        <h1>Listas de selecionados</h1>
+        <p class="hero-sub">Consulte as listas aprovadas ou envie a foto da sua escola.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="circle-btn" id="header-refresh" aria-label="Atualizar listas" title="Atualizar listas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+        <button type="button" class="circle-btn" id="header-report" aria-label="Avisar algo errado" title="Avisar algo errado"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+      </div>
+    </div>
+    <div class="shortcuts" aria-label="Atalhos">
+      <button type="button" class="shortcut" data-shortcut="preliminar"><span class="shortcut-icon icon-prelim"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg><em class="shortcut-badge" id="shortcut-prelim-total">00</em></span><span>Preliminares</span></button>
+      <button type="button" class="shortcut" data-shortcut="definitiva"><span class="shortcut-icon icon-def"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><em class="shortcut-badge" id="shortcut-def-total">00</em></span><span>Definitivas</span></button>
+      <button type="button" class="shortcut" data-shortcut="enviar"><span class="shortcut-icon icon-send"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span><span>Enviar foto</span></button>
+      <button type="button" class="shortcut" data-shortcut="avisos"><span class="shortcut-icon icon-report"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span>Avisos</span></button>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="O que você quer fazer?">
-    <button type="button" class="tab active" data-view="send" role="tab" aria-selected="true">
-      <span class="tab-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
-      <span><strong>Enviar foto</strong><small>Toque para abrir a parte de enviar a foto da lista</small></span>
+    <button type="button" class="tab nav-item" data-view="consult" role="tab" aria-selected="false">
+      <span class="tab-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>
+      <strong>Consultar</strong>
     </button>
-    <button type="button" class="tab" data-view="consult" role="tab" aria-selected="false">
-      <span class="tab-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
-      <span><strong>Consultar</strong><small>Ver listas já aprovadas</small></span>
+    <button type="button" class="nav-item" data-nav="preliminar">
+      <span class="tab-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg></span>
+      <strong>Preliminares</strong>
+    </button>
+    <button type="button" class="tab nav-item nav-center active" data-view="send" role="tab" aria-selected="true" aria-label="Enviar foto">
+      <span class="nav-center-circle" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+      <strong>Enviar</strong>
+    </button>
+    <button type="button" class="nav-item" data-nav="definitiva">
+      <span class="tab-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <strong>Definitivas</strong>
+    </button>
+    <button type="button" class="nav-item" data-nav="avisos">
+      <span class="tab-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      <strong>Avisos</strong>
     </button>
   </nav>
 
@@ -142,7 +168,7 @@
       </details>
       <p id="consult-status" class="consult-status" aria-live="polite"></p>
       <div class="consult-filters">
-        <input id="search" type="search" placeholder="Escola" autocomplete="off" aria-label="Buscar pelo nome da escola">
+        <label class="search-pill"><input id="search" type="search" placeholder="Buscar escola" autocomplete="off" aria-label="Buscar pelo nome da escola"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></label>
         <select id="filter-regional" aria-label="Regional da escola">
           <option value="">Regional</option>
           <option>Brazlândia</option>
@@ -219,7 +245,7 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="escolas.js?v=20261226-2530"></script>
-  <script src="app.js?v=20261226-2530"></script>
+  <script src="escolas.js?v=20261226-2540"></script>
+  <script src="app.js?v=20261226-2540"></script>
 </body>
 </html>

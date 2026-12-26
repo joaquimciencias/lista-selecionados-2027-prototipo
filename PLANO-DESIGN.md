@@ -43,3 +43,15 @@ Joaquim gostou do tamanho, da fonte e dos ícones fixos do app que ele usa e apr
 - Correções da auditoria mobile em 320px: filtros Escola|Regional|Turno|Limpar em uma linha sem cortar rótulo (13px, Limpar espremido), Preliminares/Definitivas dentro da cápsula e do mesmo tamanho, pílula de regional longa sem vazar.
 - Mantidos: cores verde/amarelo + azuis pedidos, 4 passos, versão obrigatória sem pré-seleção, sem coletar nome/WhatsApp, filtros objetivos em uma linha, sucesso azul abaixo do botão, catálogo com sugestões e seção de avisos.
 - Verificação: renderização headless local em 320/360/390/430px com dados simulados (nomes longos reais, regional longa, turno combinado), sem rolagem horizontal, sem alvo principal abaixo de 44px e sem fonte importante abaixo de 13px. Ressalva: fonte Inter não carrega no ambiente de teste; medições com fonte substituta parecida, um pouco mais larga.
+
+## Estilo app de consumo (prints de Joaquim, implementado em 26/12/2026)
+Joaquim enviou capturas do celular dele de um app de consumo e pediu readaptar tudo àquelas proporções (botões atuais exageradamente grandes), sem copiar marca, logo, cores ou conteúdo de terceiros; identidade verde/amarelo + azuis mantida:
+- Cabeçalho compacto: título forte à esquerda, subtítulo curto cinza, botões circulares pequenos à direita (atualizar, avisos).
+- Atalhos em grade de 4 ícones arredondados com rótulo embaixo e selinho de total: Preliminares, Definitivas, Enviar foto, Avisos — todos funcionais.
+- Consulta: busca em pílula grande com lupa; Regional/Turno/Limpar como chips compactos; Preliminares/Definitivas em cápsula segmentada com total.
+- Cartões em grade de 2 colunas: foto quadrada arredondada com selo de versão e +N, nome em até 2 linhas, linha forte regional · turno, data pequena; tocar no cartão abre a galeria (sem botão grande).
+- Barra inferior fixa com 5 itens (Consultar, Preliminares, Enviar central redondo elevado, Definitivas, Avisos), ativo em negrito/preenchido.
+- Tipografia proporcional: títulos 20–24px, corpo ~15,5px, rótulos 12–13px, botões 42–48px, seções brancas arredondadas sobre fundo claro.
+- Envio compacto: passos, turno/versão, sugestões do catálogo e área de foto proporcionais.
+- Regras preservadas: 4 passos, versão obrigatória sem pré-seleção, sem coletar nome/WhatsApp, sucesso azul abaixo do botão, catálogo com apelidos, preliminar escondida só com definitiva, avisos, protocolo, pausa, links diretos, F5 lembra aba, galeria com voltar fechando.
+- Verificação: renderização headless em 320/360/390/430px com dados simulados, sem rolagem horizontal e sem botão visível abaixo de 40px; navegação da barra inferior testada (Definitivas).
