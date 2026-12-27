@@ -55,3 +55,6 @@ Joaquim enviou capturas do celular dele de um app de consumo e pediu readaptar t
 - Envio compacto: passos, turno/versão, sugestões do catálogo e área de foto proporcionais.
 - Regras preservadas: 4 passos, versão obrigatória sem pré-seleção, sem coletar nome/WhatsApp, sucesso azul abaixo do botão, catálogo com apelidos, preliminar escondida só com definitiva, avisos, protocolo, pausa, links diretos, F5 lembra aba, galeria com voltar fechando.
 - Verificação: renderização headless em 320/360/390/430px com dados simulados, sem rolagem horizontal e sem botão visível abaixo de 40px; navegação da barra inferior testada (Definitivas).
+
+## Ajustes da noite de 26/12/2026
+Apresentação (splash) em tela cheia verde com selo não oficial, objetivo em 3 pontos e Entrar; toque em qualquer lugar dispensa, link direto pula. Barra inferior como navegação única: cor por item, numerinho estilo mensagem nova nos totais de Preliminares/Definitivas, Enviar central elevado. Removidos atalhos em grade, círculos do cabeçalho e cápsula de versão da consulta. Cabeçalho: linha contexto+selo, título, subtítulo. Sugestões do catálogo grudadas abaixo do campo, filtradas pela regional escolhida, dica abaixo do campo.

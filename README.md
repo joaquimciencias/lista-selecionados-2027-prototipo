@@ -159,3 +159,11 @@ Deploy desta rodada: colar `apps-script/publico/Code.gs` no projeto público e `
 A página pública ganhou barra fixa embaixo (Consultar | Enviar foto, ícone + palavra), letra maior estilo app, cabeçalho enxuto, explicação Preliminar/Definitiva dobrável e correções de celular pequeno (filtros sem cortar em 320px, Preliminares/Definitivas dentro da cápsula, pílulas sem vazar, nome curto do catálogo no cartão com nome inteiro na galeria). É só página pública (GitHub Pages): nenhum deploy manual no Apps Script é necessário por esta mudança. Detalhes em `PLANO-DESIGN.md`.
 
 - 26/12/2026: layout mobile readaptado às proporções de app de consumo dos prints de Joaquim (cabeçalho compacto, atalhos em grade, busca em pílula, chips, cartões 2 colunas tocáveis, barra inferior com Enviar central elevado, botões compactos). Só página pública; nenhum deploy manual no Apps Script por esta mudança.
+
+## Ajustes da noite de 26/12/2026 (pedidos de Joaquim)
+- **Página de apresentação** moderna antes das escolhas, em toda abertura normal: objetivo do projeto, não oficial, aprovação do administrador; toque em qualquer lugar (ou botão **Entrar**, Enter/Esc) sai com transição suave. Links diretos `?consultar`/`?enviar` pulam a apresentação.
+- **Barra inferior colorida**: cada item com sua cor (Consultar azul, Preliminares âmbar, Enviar verde central elevado em destaque, Definitivas rosa, Avisos roxo) e **numerinho verde no cantinho** de Preliminares/Definitivas com o total de escolas unificadas, atualizado a cada consulta.
+- **Limpeza de duplicados**: removidos grade de atalhos, botões circulares do cabeçalho e a cápsula verde Preliminares/Definitivas da consulta; a navegação de versão fica só na barra inferior. Atualizar continua na consulta.
+- **Envio**: dica abaixo do campo do nome da escola e sugestões coladas logo abaixo do campo; com regional escolhida, sugestões só daquela regional (sem regional, todas; "Outra" sem catálogo, texto livre).
+- **Cabeçalho repaginado**: contexto + selo "Não oficial" numa linha, título e subtítulo alinhados à esquerda, sem elementos soltos.
+- Só página pública; nenhum deploy manual no Apps Script por esta mudança. Cache `20261226-2550`.

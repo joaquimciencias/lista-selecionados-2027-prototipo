@@ -55,12 +55,13 @@ function mostrarSugestoesEscola() {
   if (termo.length < 2) { esconderSugestoes(); return; }
   const palavras = termo.split(/\s+/).filter(Boolean);
   const regionalAtual = document.querySelector("#regional").value;
+  // Com regional escolhida, só escolas dela; "Outra" não tem catálogo.
   const achadas = catalogoBusca
-    .filter((e) => palavras.every((w) => e.busca.includes(w)))
-    .sort((a, b) => (b.regional === regionalAtual) - (a.regional === regionalAtual) || a.nome.localeCompare(b.nome, "pt-BR"))
+    .filter((e) => (!regionalAtual || e.regional === regionalAtual) && palavras.every((w) => e.busca.includes(w)))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, 8);
   if (!achadas.length) {
-    box.innerHTML = '<p class="suggestion-none">Não achei essa escola na lista. Pode escrever o nome do seu jeito e continuar.</p>';
+    box.innerHTML = '<p class="suggestion-none">' + (regionalAtual ? "Não achei essa escola em " + escapeHtml(regionalAtual) + ". Confira a regional ou escreva o nome do seu jeito e continue." : "Não achei essa escola na lista. Pode escrever o nome do seu jeito e continuar.") + "</p>";
     box.hidden = false;
     return;
   }
@@ -231,15 +232,16 @@ function renderConsult() {
   const escolasUnicas = (versao) => new Set(approvedSubmissions.filter((i) => (i.version || "Preliminar") === versao && preliminarVisivel(i)).map((i) => normalize(i.school) + "|" + i.regional)).size;
   const prelimTotal = escolasUnicas("Preliminar");
   const defTotal = escolasUnicas("Definitiva");
-  document.querySelectorAll(".version-switch-btn").forEach((btn) => {
-    const total = btn.dataset.consultVersion === "Preliminar" ? prelimTotal : defTotal;
-    const nome = btn.dataset.consultVersion === "Preliminar" ? "Preliminares" : "Definitivas";
-    btn.innerHTML = '<span class="version-total" title="Total de listas aprovadas"><span>total</span><strong>' + String(total).padStart(2, "0") + '</strong></span><span class="version-name">' + nome + "</span>";
-  });
-  const badgePrelim = document.querySelector("#shortcut-prelim-total");
+  // Numerinhos da barra inferior (estilo mensagem nova): total de
+  // escolas unificadas por versão, atualizado a cada consulta.
+  const badgePrelim = document.querySelector("#nav-prelim-total");
   if (badgePrelim) badgePrelim.textContent = String(prelimTotal).padStart(2, "0");
-  const badgeDef = document.querySelector("#shortcut-def-total");
+  const badgeDef = document.querySelector("#nav-def-total");
   if (badgeDef) badgeDef.textContent = String(defTotal).padStart(2, "0");
+  const navPrelim = document.querySelector('[data-nav="preliminar"]');
+  if (navPrelim) navPrelim.setAttribute("aria-label", "Preliminares, " + prelimTotal + " escolas");
+  const navDef = document.querySelector('[data-nav="definitiva"]');
+  if (navDef) navDef.setAttribute("aria-label", "Definitivas, " + defTotal + " escolas");
   const onde = regional ? 'em <strong class="count-alert">' + escapeHtml(regional) + "</strong>" : 'em <strong class="count-alert">todas as regionais</strong>';
   const versaoTxt = "";
   document.querySelector("#consult-count").innerHTML = grouped.length === 0
@@ -313,13 +315,13 @@ function updateDuplicateWarning() {
 async function loadApproved() {
   const banner = document.querySelector("#system-banner");
   if (!API_URL) {
-    banner.textContent = "Demonstração com dados fictícios — envio real ainda não conectado";
+    if (banner) banner.textContent = "Demonstração com dados fictícios — envio real ainda não conectado";
     approvedSubmissions = demoSubmissions();
     renderConsult();
     return;
   }
 
-  banner.textContent = "Não oficial · só listas aprovadas";
+  if (banner) banner.textContent = "Não oficial · só listas aprovadas";
   document.querySelector("#consult-list").innerHTML = "<p>Carregando escolas aprovadas…</p>";
   try {
     const response = await fetch(`${API_URL}?action=approved`, { method: "GET" });
@@ -557,7 +559,6 @@ function activateView(view, scroll = true) {
 }
 function goVersion(versao) {
   consultVersion = versao;
-  document.querySelectorAll(".version-switch-btn").forEach((b) => b.classList.toggle("active", b.dataset.consultVersion === versao));
   activateView("consult");
   renderConsult();
 }
@@ -574,32 +575,10 @@ document.querySelectorAll("[data-nav]").forEach((btn) => {
     else goReport();
   });
 });
-document.querySelectorAll("[data-shortcut]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const s = btn.dataset.shortcut;
-    if (s === "preliminar") goVersion("Preliminar");
-    else if (s === "definitiva") goVersion("Definitiva");
-    else if (s === "enviar") activateView("send");
-    else goReport();
-  });
-});
-const headerRefresh = document.querySelector("#header-refresh");
-if (headerRefresh) headerRefresh.addEventListener("click", () => { activateView("consult", false); loadApproved(); });
-const headerReport = document.querySelector("#header-report");
-if (headerReport) headerReport.addEventListener("click", goReport);
 // Cartão tocável também pelo teclado
 document.addEventListener("keydown", (event) => {
   const card = event.target.closest && event.target.closest(".consult-card[data-gallery]");
   if (card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openGallery(card.dataset.gallery, 0); }
-});
-
-document.querySelectorAll(".version-switch-btn").forEach((button) => {
-  button.addEventListener("click", () => {
-    consultVersion = button.dataset.consultVersion;
-    document.querySelectorAll(".version-switch-btn").forEach((item) => item.classList.toggle("active", item === button));
-    syncNav();
-    renderConsult();
-  });
 });
 
 document.querySelectorAll(".version").forEach((button) => {
@@ -620,7 +599,7 @@ document.querySelectorAll(".shift").forEach((button) => {
 
 document.querySelector("#school").addEventListener("input", () => { mostrarSugestoesEscola(); updateDuplicateWarning(); });
 document.querySelector("#school").addEventListener("focus", mostrarSugestoesEscola);
-document.querySelector("#regional").addEventListener("change", updateDuplicateWarning);
+document.querySelector("#regional").addEventListener("change", () => { mostrarSugestoesEscola(); updateDuplicateWarning(); });
 
 // As fotos preparadas ficam em selectedPhotos; o campo nativo é limpo após
 // a escolha para permitir selecionar mais arquivos, então ele não pode ser
@@ -838,7 +817,8 @@ document.querySelector("#refresh-consult").addEventListener("click", async (even
   const button = event.currentTarget;
   button.disabled = true;
   button.textContent = "Atualizando…";
-  await loadApproved();
+  await 
+loadApproved();
   button.disabled = false;
   button.textContent = "Atualizar";
 });
@@ -947,6 +927,38 @@ if (reportForm) reportForm.addEventListener("submit", async (event) => {
     button.textContent = "Enviar aviso";
   }
 });
+// Página de apresentação: aparece em toda abertura normal, antes das
+// escolhas; toque em qualquer lugar (ou Entrar/Enter/Esc) sai com
+// transição suave. Link direto ?consultar/?enviar pula a apresentação.
+(function splash() {
+  const el = document.querySelector("#splash");
+  if (!el) return;
+  const params = new URLSearchParams(location.search);
+  if (params.has("consultar") || params.has("enviar") || location.hash === "#consultar" || location.hash === "#enviar") {
+    el.remove();
+    return;
+  }
+  document.body.classList.add("splash-open");
+  const enter = document.querySelector("#splash-enter");
+  if (enter) enter.focus({ preventScroll: true });
+  let gone = false;
+  const dismiss = () => {
+    if (gone) return;
+    gone = true;
+    el.classList.add("leaving");
+    document.body.classList.remove("splash-open");
+    setTimeout(() => el.remove(), 480);
+  };
+  el.addEventListener("click", dismiss);
+  document.addEventListener("keydown", function onKey(event) {
+    if (gone) { document.removeEventListener("keydown", onKey); return; }
+    if (event.key === "Enter" || event.key === "Escape" || event.key === " ") {
+      event.preventDefault();
+      dismiss();
+    }
+  });
+})();
+
 loadApproved();
 // Atualização automática espaçada (3 a 5 minutos, com variação para não
 // sincronizar todo mundo) e só com a aba visível na consulta: com centenas
