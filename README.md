@@ -167,3 +167,16 @@ A página pública ganhou barra fixa embaixo (Consultar | Enviar foto, ícone + 
 - **Envio**: dica abaixo do campo do nome da escola e sugestões coladas logo abaixo do campo; com regional escolhida, sugestões só daquela regional (sem regional, todas; "Outra" sem catálogo, texto livre).
 - **Cabeçalho repaginado**: contexto + selo "Não oficial" numa linha, título e subtítulo alinhados à esquerda, sem elementos soltos.
 - Só página pública; nenhum deploy manual no Apps Script por esta mudança. Cache `20261226-2550`.
+
+## Proteção contra sobrecarga — sala de espera virtual (31/12/2026)
+
+Pedido de Joaquim com as telas de sala de espera da Caixa como referência. Não existe fila de servidor nesta arquitetura (página estática + Apps Script): a proteção é honesta e fica na página + respostas leves do backend.
+
+- **Detecção:** consulta/envio demorando (aviso aos 7s na consulta, 25s no envio), erro 429/5xx, timeout (25s consulta, 90s envio), falha de rede/sem internet e códigos estruturados do backend (`OVERLOADED`, `RATE_LIMITED`, `PAUSED`, com `retryAfterSeconds`).
+- **Sala de espera:** tela verde no estilo do site, texto simples para leigo, contagem regressiva honesta para a **nova tentativa** (não promete hora de atendimento), barra de progresso, botão **Tentar agora** e **Voltar para a página**. Nova tentativa automática com espera crescente (10→20→40→80→120s, com variação para não sincronizar todo mundo; respeita o tempo pedido pelo servidor, teto de 180s).
+- **Consulta com cache:** a última consulta boa fica guardada no aparelho (até 7 dias). Com o servidor lento/fora, a pessoa vê as listas da última atualização, com aviso do horário e contagem para a nova tentativa — sem tela bloqueando. Sem cache, aparece a sala de espera.
+- **Envio sem perda:** formulário e fotos ficam na página durante a espera; a mesma tentativa é reenviada sozinha e o servidor reconhece pelo `attemptId`, devolvendo o mesmo protocolo sem duplicar. A tela deixa claro se o envio ainda não foi confirmado. **Pausa do administrador tem prioridade** e não entra em espera/reenvio.
+- **Menos carga:** uma consulta por vez (requisições iguais simultâneas esperam a mesma resposta), auto-refresh pausa durante a sobrecarga, conferência de duplicada não bate no servidor sobrecarregado e usa cache de 60s das assinaturas pendentes no backend.
+- **Backend público:** trava com limite (15s envio, 5s aviso) — fila longa vira `OVERLOADED` em vez de travar; limites de envio/aviso viram `RATE_LIMITED` com tempo de espera; última lista aprovada boa guardada no cache do servidor (6h) e devolvida marcada `stale` se a planilha falhar sob carga.
+- **Deploy desta rodada:** colar `apps-script/publico/Code.gs` no projeto **público** e implantar como **nova versão da implantação existente** (executar como Joaquim, acesso Qualquer pessoa). Administração não muda. Até esse deploy, a sala de espera já funciona na página (detecta demora/erro/timeout); os códigos estruturados e o `stale` só entram depois do deploy. Cache da página `20261231-2600`.
+- **Limite honesto:** se a conta do Google atingir a cota do dia ou o Apps Script cair de vez, a página mostra a última consulta guardada e continua tentando, mas lista nova e envio novo só voltam quando o Google voltar. A pausa de envios continua sendo a válvula manual do administrador.

@@ -15,6 +15,186 @@ let attemptId = "";
 let lastLoadAt = 0;
 let submissionsPaused = false;
 let galleryReturnFocus = null;
+let loadInFlight = null;      // uma consulta por vez, nunca várias iguais
+let hasLoadedOnce = false;
+let consultFailures = 0;
+let submitFailures = 0;
+let overloadUntil = 0;        // auto-refresh pausa até este instante
+let waitingTimer = null;
+let waitingOnRetry = null;
+let waitingOnDismiss = null;
+
+
+// ===== Proteção contra sobrecarga (sala de espera virtual) =====
+// A página é estática e o gargalo é o Apps Script. Não existe fila de
+// servidor: quando ele demora, erra ou pede espera, a página mostra uma
+// tela de espera clara, tenta de novo sozinha com espera crescente e
+// variação (para não sincronizar todo mundo) e guarda a última consulta
+// boa no aparelho para mostrar algo útil. Nada do formulário se perde.
+class ApiError extends Error {
+  constructor(message, info = {}) {
+    super(message);
+    this.code = info.code || "";
+    this.status = info.status || 0;
+    this.retryAfterSeconds = Number(info.retryAfterSeconds || 0);
+    this.overload = Boolean(info.overload) ||
+      ["OVERLOADED", "RATE_LIMITED"].includes(this.code) ||
+      this.status === 429 || this.status >= 500;
+  }
+}
+function isOverloadError(error) {
+  return Boolean(error && (error.overload ||
+    /failed to fetch|network|tempo esgotado|demorou demais/i.test(String(error.message || ""))));
+}
+async function fetchJson(url, options = {}, timeoutMs = 25000, onSlow = null) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const slowTimer = onSlow ? setTimeout(onSlow, 7000) : null;
+  let response;
+  try {
+    response = await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      throw new ApiError("O servidor demorou demais para responder.", { code: "OVERLOADED", overload: true });
+    }
+    if (!navigator.onLine) {
+      throw new ApiError("Parece que você está sem internet agora.", { code: "OFFLINE", overload: true });
+    }
+    throw new ApiError("Não consegui falar com o servidor agora.", { code: "OVERLOADED", overload: true });
+  } finally {
+    clearTimeout(timer);
+    if (slowTimer) clearTimeout(slowTimer);
+  }
+  let result = null;
+  try { result = await response.json(); } catch (_) {}
+  if (!result) {
+    throw new ApiError("O servidor está ocupado agora.", {
+      code: response.status === 429 ? "RATE_LIMITED" : "OVERLOADED",
+      status: response.status, overload: response.status === 429 || response.status >= 500 || response.ok,
+    });
+  }
+  if (!response.ok || !result.ok) {
+    throw new ApiError(result.error || "O servidor não aceitou agora.", {
+      code: result.code || "", status: response.status,
+      retryAfterSeconds: result.retryAfterSeconds,
+    });
+  }
+  return result;
+}
+function backoffSeconds(failures, retryAfterSeconds) {
+  const base = [10, 20, 40, 80, 120][Math.min(Math.max(failures, 1) - 1, 4)];
+  const withJitter = Math.round(base * (0.8 + Math.random() * 0.4));
+  return Math.min(180, Math.max(withJitter, Math.min(Number(retryAfterSeconds || 0), 180)));
+}
+function hideWaiting() {
+  clearInterval(waitingTimer); waitingTimer = null;
+  waitingOnRetry = null; waitingOnDismiss = null;
+  const el = document.querySelector("#waiting");
+  if (el) el.hidden = true;
+  document.body.classList.remove("splash-open");
+}
+// mode "retry": contagem regressiva honesta até a nova tentativa.
+// mode "slow": pedido ainda em andamento, barra andando sem prometer hora.
+function showWaiting({ title, text, note, mode = "retry", seconds = 0, onRetry, onDismiss, retryLabel = "Tentar agora", dismissLabel = "Voltar para a página" }) {
+  const el = document.querySelector("#waiting");
+  if (!el) return;
+  clearInterval(waitingTimer);
+  waitingOnRetry = onRetry || null;
+  waitingOnDismiss = onDismiss || null;
+  document.querySelector("#waiting-title").textContent = title;
+  document.querySelector("#waiting-text").textContent = text;
+  document.querySelector("#waiting-note").textContent = note || "";
+  const countdown = document.querySelector("#waiting-countdown");
+  const label = document.querySelector("#waiting-estimate-label");
+  const bar = document.querySelector(".waiting-bar");
+  const fill = document.querySelector("#waiting-bar-fill");
+  const retryBtn = document.querySelector("#waiting-retry");
+  const dismissBtn = document.querySelector("#waiting-dismiss");
+  retryBtn.textContent = retryLabel;
+  dismissBtn.textContent = dismissLabel;
+  el.hidden = false;
+  document.body.classList.add("splash-open");
+  if (mode === "slow") {
+    countdown.textContent = "Aguardando o servidor…";
+    label.textContent = "muita gente acessando ao mesmo tempo";
+    bar.classList.add("indeterminate");
+    retryBtn.disabled = true;
+    retryBtn.textContent = "Tentando…";
+    dismissBtn.focus({ preventScroll: true });
+    return;
+  }
+  bar.classList.remove("indeterminate");
+  retryBtn.disabled = false;
+  label.textContent = "tempo para a nova tentativa automática";
+  retryBtn.focus({ preventScroll: true });
+  const total = Math.max(1, seconds);
+  const endsAt = Date.now() + total * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+    countdown.textContent = left > 1 ? left + " segundos" : left === 1 ? "1 segundo" : "Tentando de novo…";
+    fill.style.width = Math.round(((total - left) / total) * 100) + "%";
+    if (left <= 0) {
+      const retry = waitingOnRetry;
+      hideWaiting();
+      if (retry) retry();
+    }
+  };
+  tick();
+  waitingTimer = setInterval(tick, 500);
+}
+document.querySelector("#waiting-retry").addEventListener("click", () => {
+  const retry = waitingOnRetry;
+  hideWaiting();
+  if (retry) retry();
+});
+document.querySelector("#waiting-dismiss").addEventListener("click", () => {
+  const dismiss = waitingOnDismiss;
+  hideWaiting();
+  if (dismiss) dismiss();
+});
+document.addEventListener("keydown", (event) => {
+  const el = document.querySelector("#waiting");
+  if (event.key === "Escape" && el && !el.hidden) document.querySelector("#waiting-dismiss").click();
+});
+
+// Última consulta boa guardada no aparelho: com o servidor lento, a
+// pessoa vê as listas da última atualização, com o horário avisado.
+const CONSULT_CACHE_KEY = "listas-consulta-cache-v1";
+function saveConsultCache(result) {
+  try {
+    localStorage.setItem(CONSULT_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), result }));
+  } catch (_) {}
+}
+function readConsultCache() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CONSULT_CACHE_KEY) || "null");
+    if (!parsed || !parsed.result || Date.now() - parsed.savedAt > 7 * 24 * 3600000) return null;
+    return parsed;
+  } catch (_) { return null; }
+}
+let consultWaitingTimer = null;
+function showConsultWaiting(seconds, savedAt) {
+  const box = document.querySelector("#consult-waiting");
+  const text = document.querySelector("#consult-waiting-text");
+  if (!box || !text) return;
+  clearInterval(consultWaitingTimer);
+  box.hidden = false;
+  const hora = savedAt ? new Date(savedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const endsAt = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+    text.textContent = (hora ? "Mostrando a última atualização, das " + hora + ". " : "") +
+      (left > 0 ? "Nova tentativa automática em " + left + (left === 1 ? " segundo." : " segundos.") : "Tentando de novo…");
+    if (left <= 0) clearInterval(consultWaitingTimer);
+  };
+  tick();
+  consultWaitingTimer = setInterval(tick, 500);
+}
+function hideConsultWaiting() {
+  clearInterval(consultWaitingTimer);
+  const box = document.querySelector("#consult-waiting");
+  if (box) box.hidden = true;
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -300,11 +480,12 @@ function updateDuplicateWarning() {
   clearTimeout(duplicateCheckTimer);
   const regional = document.querySelector("#regional").value;
   if (!API_URL || !school || !regional || !selectedShift || !selectedVersion) return;
+  if (Date.now() < overloadUntil) return;
   duplicateCheckTimer = setTimeout(async () => {
     try {
       const q = new URLSearchParams({ action: "duplicate-check", regional, school: document.querySelector("#school").value.trim(), shift: selectedShift, version: selectedVersion });
-      const result = await (await fetch(`${API_URL}?${q}`)).json();
-      if (result.ok && result.pendingDuplicate) {
+      const result = await fetchJson(`${API_URL}?${q}`, { method: "GET" }, 8000);
+      if (result.pendingDuplicate) {
         warning.hidden = false;
         warning.textContent = "Atenção: já há fotos desta escola, turno e versão aguardando conferência. Envie de novo somente se as suas estiverem melhores ou mais completas.";
       }
@@ -312,7 +493,24 @@ function updateDuplicateWarning() {
   }, 600);
 }
 
-async function loadApproved() {
+function applyApprovedResult(result, savedAt) {
+  approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
+  submissionsPaused = Boolean(result.submissionsPaused);
+  document.querySelector("#paused-notice").hidden = !submissionsPaused;
+  const pending = Number(result.pendingCount || 0);
+  const time = new Date(savedAt || Date.now()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const status = document.querySelector("#consult-status");
+  status.classList.toggle("consult-status-pending", pending > 0);
+  status.innerHTML = pending > 0
+    ? "<strong>✓ " + pending + (pending === 1 ? " escola aguardando conferência" : " escolas aguardando conferência") + "</strong>" +
+      "<span>Novas listas aparecem aqui depois da aprovação do administrador.</span>" +
+      "<small>Atualizado às " + time + "</small>"
+    : "<span><strong>✓ Todas as listas enviadas já foram conferidas</strong></span><span>Se uma nova lista for enviada, ela aparece aqui depois da aprovação.</span>" +
+      "<small>Atualizado às " + time + "</small>";
+  renderConsult();
+}
+
+async function loadApproved(options = {}) {
   const banner = document.querySelector("#system-banner");
   if (!API_URL) {
     if (banner) banner.textContent = "Demonstração com dados fictícios — envio real ainda não conectado";
@@ -320,33 +518,84 @@ async function loadApproved() {
     renderConsult();
     return;
   }
-
   if (banner) banner.textContent = "Não oficial · só listas aprovadas";
-  document.querySelector("#consult-list").innerHTML = "<p>Carregando escolas aprovadas…</p>";
-  try {
-    const response = await fetch(`${API_URL}?action=approved`, { method: "GET" });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui carregar as escolas.");
-    approvedSubmissions = Array.isArray(result.submissions) ? result.submissions : [];
-    submissionsPaused = Boolean(result.submissionsPaused);
-    document.querySelector("#paused-notice").hidden = !submissionsPaused;
-    lastLoadAt = Date.now();
-    const pending = Number(result.pendingCount || 0);
-    const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    document.querySelector("#consult-status").classList.toggle("consult-status-pending", pending > 0);
-    document.querySelector("#consult-status").innerHTML = pending > 0
-      ? "<strong>✓ " + pending + (pending === 1 ? " escola aguardando conferência" : " escolas aguardando conferência") + "</strong>" +
-        "<span>Novas listas aparecem aqui depois da aprovação do administrador.</span>" +
-        "<small>Atualizado às " + time + "</small>"
-      : "<span><strong>✓ Todas as listas enviadas já foram conferidas</strong></span><span>Se uma nova lista for enviada, ela aparece aqui depois da aprovação.</span>" +
-        "<small>Atualizado às " + time + "</small>";
-  } catch (error) {
-    approvedSubmissions = [];
-    document.querySelector("#consult-list").innerHTML =
-      `<p>Não consegui carregar a consulta agora. ${escapeHtml(error.message)}</p>`;
-    return;
+  // Nunca várias consultas iguais ao mesmo tempo: quem chega durante uma
+  // consulta em andamento espera a mesma resposta.
+  if (loadInFlight) return loadInFlight;
+  if (!options.manual && Date.now() < overloadUntil) return;
+
+  // Mostra a última consulta boa na hora, enquanto confere a nova.
+  let cachedAt = 0;
+  if (!hasLoadedOnce) {
+    const cached = readConsultCache();
+    if (cached) {
+      cachedAt = cached.savedAt;
+      applyApprovedResult(cached.result, cached.savedAt);
+      document.querySelector("#consult-status").innerHTML =
+        "<span><strong>Mostrando a última atualização, das " +
+        new Date(cached.savedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) +
+        "</strong></span><span>Conferindo se há listas novas…</span>";
+    } else {
+      document.querySelector("#consult-list").innerHTML = "<p>Carregando escolas aprovadas…</p>";
+    }
   }
-  renderConsult();
+
+  loadInFlight = (async () => {
+    try {
+      const result = await fetchJson(`${API_URL}?action=approved`, { method: "GET" }, 25000, () => {
+        // Demorou: sala de espera só se ainda não há nada para mostrar.
+        if (!hasLoadedOnce && !cachedAt) {
+          showWaiting({
+            title: "Muita gente acessando agora",
+            text: "A consulta está demorando porque muita gente entrou ao mesmo tempo. Aguarde um pouco: esta página continua tentando sozinha.",
+            note: "Você não perdeu nada. Não precisa fechar nem atualizar a página.",
+            mode: "slow",
+            onDismiss: () => {},
+            dismissLabel: "Ver a página enquanto aguardo",
+          });
+        }
+      });
+      consultFailures = 0;
+      overloadUntil = 0;
+      hasLoadedOnce = true;
+      lastLoadAt = Date.now();
+      hideWaiting();
+      hideConsultWaiting();
+      if (!result.stale) saveConsultCache(result);
+      applyApprovedResult(result, result.stale ? (readConsultCache() || {}).savedAt : Date.now());
+      if (result.stale) showConsultWaiting(60, (readConsultCache() || {}).savedAt);
+    } catch (error) {
+      const hasData = hasLoadedOnce || cachedAt || approvedSubmissions.length > 0;
+      if (isOverloadError(error)) {
+        consultFailures += 1;
+        const seconds = backoffSeconds(consultFailures, error.retryAfterSeconds);
+        overloadUntil = Date.now() + seconds * 1000;
+        const retry = () => { overloadUntil = 0; loadApproved({ manual: true }); };
+        if (hasData) {
+          // Com listas na tela, nada de bloquear: aviso + nova tentativa.
+          showConsultWaiting(seconds, cachedAt || lastLoadAt);
+          setTimeout(() => { if (Date.now() >= overloadUntil) retry(); }, seconds * 1000 + 300);
+        } else {
+          showWaiting({
+            title: error.code === "OFFLINE" ? "Sem internet agora" : "Muita gente acessando agora",
+            text: "Aguarde um pouco. Esta página tenta de novo sozinha, você não precisa fechar nem começar de novo.",
+            note: "Assim que o servidor responder, as listas aprovadas aparecem aqui.",
+            seconds, onRetry: retry,
+            onDismiss: () => {
+              document.querySelector("#consult-list").innerHTML =
+                '<div class="consult-empty"><strong>O servidor está ocupado agora.</strong><p>Toque em Atualizar daqui a pouco para tentar de novo.</p></div>';
+            },
+          });
+        }
+      } else if (!hasData) {
+        document.querySelector("#consult-list").innerHTML =
+          `<p>Não consegui carregar a consulta agora. ${escapeHtml(error.message)}</p>`;
+      }
+    } finally {
+      loadInFlight = null;
+    }
+  })();
+  return loadInFlight;
 }
 
 function renderPhotoPreview() {
@@ -476,15 +725,23 @@ async function submitToBackend(payload, onProgress) {
 
   try {
     if (onProgress) onProgress(3);
-    const response = await fetch(API_URL, {
+    const result = await fetchJson(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body,
+    }, 90000, () => {
+      // Envio demorando: avisa sem cancelar. Fechar ou enviar de novo é
+      // o que cria confusão; a mesma tentativa nunca duplica no servidor.
+      showWaiting({
+        title: "Muita gente enviando agora",
+        text: "Suas fotos ainda estão sendo enviadas. Aguarde um pouco nesta página: não feche e não envie de novo.",
+        note: "Quando o servidor confirmar, aparece o protocolo do envio aqui.",
+        mode: "slow",
+        onDismiss: () => {},
+        dismissLabel: "Voltar e aguardar",
+      });
     });
-    const result = await response.json();
-    if (!response.ok || !result.ok) {
-      throw new Error(result.error || "O envio não foi aceito.");
-    }
+    hideWaiting();
     if (onProgress) onProgress(100);
     return result;
   } finally {
@@ -795,6 +1052,7 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     event.target.reset();
     renderPhotoPreview();
     attemptId = "";
+    submitFailures = 0;
     feedback.innerHTML = "✓ " + escapeHtml(result.message || "Fotos enviadas para conferência.") +
       "<br><strong>" + escapeHtml(resumo.school) + "</strong> · " + escapeHtml(resumo.regional) + " · " +
       escapeHtml(resumo.shift) + " · " + escapeHtml(resumo.version) + " · " + resumo.count + " foto(s)" +
@@ -803,9 +1061,39 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
     feedback.classList.add("feedback-success");
     smoothCenter(feedback);
   } catch (error) {
-    feedback.textContent = "⚠ Não consegui enviar: " + error.message;
+    hideWaiting();
     feedback.classList.remove("feedback-success");
-    feedback.classList.add("feedback-error");
+    if (error.code === "PAUSED") {
+      // Pausa do administrador tem prioridade sobre a espera.
+      submissionsPaused = true;
+      document.querySelector("#paused-notice").hidden = false;
+      feedback.textContent = "⚠ Os envios estão pausados no momento. Suas fotos continuam aqui; tente mais tarde.";
+      feedback.classList.add("feedback-error");
+      smoothCenter(document.querySelector("#paused-notice"));
+    } else if (isOverloadError(error)) {
+      // Nada se perde: formulário e fotos ficam, a mesma tentativa é
+      // reenviada sozinha (o servidor reconhece e não duplica). Se a
+      // foto já tiver chegado, volta o mesmo protocolo.
+      submitFailures += 1;
+      const seconds = backoffSeconds(submitFailures, error.retryAfterSeconds);
+      feedback.textContent = "🕐 Muita gente enviando agora. Suas fotos estão guardadas aqui e o envio tenta de novo sozinho.";
+      feedback.classList.remove("feedback-error");
+      setTimeout(() => showWaiting({
+        title: error.code === "OFFLINE" ? "Sem internet agora" : "Muita gente enviando agora",
+        text: "Aguarde um pouco. Esta página tenta enviar de novo sozinha, sem você precisar fazer nada.",
+        note: "Suas fotos e o que você preencheu continuam aqui. Se a foto já tiver chegado, o sistema reconhece e não duplica.",
+        seconds,
+        onRetry: () => document.querySelector("#submission-form").requestSubmit(),
+        onDismiss: () => {
+          feedback.textContent = "⚠ O envio ainda não foi confirmado. Suas fotos continuam aqui: toque em Enviar fotos para conferência quando quiser tentar de novo. Não duplica.";
+          feedback.classList.add("feedback-error");
+          smoothCenter(feedback);
+        },
+      }), 50);
+    } else {
+      feedback.textContent = "⚠ Não consegui enviar: " + error.message;
+      feedback.classList.add("feedback-error");
+    }
   } finally {
     button.disabled = false;
     button.textContent = "Enviar fotos para conferência";
@@ -813,12 +1101,16 @@ document.querySelector("#submission-form").addEventListener("submit", async (eve
   }
 });
 
+document.querySelector("#consult-waiting-retry").addEventListener("click", () => {
+  overloadUntil = 0;
+  hideConsultWaiting();
+  loadApproved({ manual: true });
+});
 document.querySelector("#refresh-consult").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.disabled = true;
   button.textContent = "Atualizando…";
-  await 
-loadApproved();
+  await loadApproved({ manual: true });
   button.disabled = false;
   button.textContent = "Atualizar";
 });
@@ -909,18 +1201,18 @@ if (reportForm) reportForm.addEventListener("submit", async (event) => {
   button.disabled = true;
   button.textContent = "Enviando aviso…";
   try {
-    const response = await fetch(API_URL, {
+    const result = await fetchJson(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "report", text, website: document.querySelector("#report-website").value, elapsedMs: Date.now() - startedAt, deviceId: deviceId() }),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw new Error(result.error || "Não consegui enviar o aviso.");
+    }, 30000);
     textEl.value = "";
     feedback.textContent = "✓ " + (result.message || "Aviso enviado. O administrador vai conferir. Obrigado!");
     feedback.classList.add("feedback-success");
   } catch (error) {
-    feedback.textContent = "⚠ Não consegui enviar o aviso: " + error.message;
+    feedback.textContent = isOverloadError(error)
+      ? "🕐 Muita gente acessando agora. Seu aviso continua escrito aqui: aguarde um pouco e toque em Enviar aviso de novo."
+      : "⚠ Não consegui enviar o aviso: " + error.message;
     feedback.classList.add("feedback-error");
   } finally {
     button.disabled = false;
@@ -965,7 +1257,7 @@ loadApproved();
 // de pessoas, atualizar a cada minuto sobrecarregaria a conta do Google.
 (function scheduleRefresh() {
   setTimeout(() => {
-    if (document.visibilityState === "visible" &&
+    if (document.visibilityState === "visible" && Date.now() >= overloadUntil && !loadInFlight &&
         document.querySelector("#view-consult").classList.contains("active")) {
       loadApproved();
     }
@@ -974,5 +1266,6 @@ loadApproved();
 })();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && Date.now() - lastLoadAt > 180000 &&
+      Date.now() >= overloadUntil && !loadInFlight &&
       document.querySelector("#view-consult").classList.contains("active")) loadApproved();
 });

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Listas de Selecionados 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226-2550">
+  <link rel="stylesheet" href="styles.css?v=20261231-2600">
 </head>
 <body>
   <div id="splash" class="splash" role="dialog" aria-modal="true" aria-labelledby="splash-title">
@@ -169,6 +169,11 @@
         <p><strong>Preliminar:</strong> primeira lista, ainda pode mudar. <strong>Definitiva:</strong> lista final. Quando a definitiva de uma escola sai, a preliminar dela sai da consulta.</p>
       </details>
       <p id="consult-status" class="consult-status" aria-live="polite"></p>
+      <div id="consult-waiting" class="consult-waiting" hidden role="status">
+        <span class="consult-waiting-icon" aria-hidden="true">🕐</span>
+        <p><strong>Muita gente acessando agora.</strong> <span id="consult-waiting-text">Mostrando a última atualização. Nova tentativa em alguns segundos.</span></p>
+        <button type="button" id="consult-waiting-retry">Tentar agora</button>
+      </div>
       <div class="consult-filters">
         <label class="search-pill"><input id="search" type="search" placeholder="Buscar escola" autocomplete="off" aria-label="Buscar pelo nome da escola"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></label>
         <select id="filter-regional" aria-label="Regional da escola">
@@ -219,6 +224,22 @@
 
   </main>
 
+  <div id="waiting" class="waiting" hidden role="alertdialog" aria-modal="true" aria-labelledby="waiting-title" aria-describedby="waiting-text">
+    <div class="waiting-card">
+      <span class="waiting-logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <h2 id="waiting-title">Muita gente acessando agora</h2>
+      <p id="waiting-text">Aguarde um pouco. Esta página tenta de novo sozinha, você não precisa fechar nem começar de novo.</p>
+      <div class="waiting-estimate">
+        <strong id="waiting-countdown">Tentando…</strong>
+        <span id="waiting-estimate-label">tempo para a nova tentativa</span>
+      </div>
+      <div class="waiting-bar" aria-hidden="true"><span id="waiting-bar-fill"></span></div>
+      <p class="waiting-note" id="waiting-note">Suas fotos e o que você já preencheu continuam guardados nesta página.</p>
+      <button type="button" id="waiting-retry" class="waiting-retry">Tentar agora</button>
+      <button type="button" id="waiting-dismiss" class="waiting-dismiss">Voltar para a página</button>
+    </div>
+  </div>
+
   <div id="gallery" class="gallery" hidden role="dialog" aria-modal="true" aria-label="Fotos da lista">
     <div class="gallery-header">
       <div>
@@ -243,7 +264,7 @@
   </footer>
 
   <script src="config.js?v=20261221-1523"></script>
-  <script src="escolas.js?v=20261226-2550"></script>
-  <script src="app.js?v=20261226-2550"></script>
+  <script src="escolas.js?v=20261231-2600"></script>
+  <script src="app.js?v=20261231-2600"></script>
 </body>
 </html>

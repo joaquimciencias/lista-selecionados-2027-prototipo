@@ -1346,3 +1346,93 @@ body.splash-open { overflow: hidden; }
   .splash-points li { padding: 7px 12px; }
   .splash-text { font-size: 14.5px; line-height: 1.4; }
 }
+
+/* Sala de espera virtual (31/12/2026): quando o servidor está
+   sobrecarregado, a pessoa vê espera clara com contagem honesta para a
+   nova tentativa, em vez de erro ou tela travada. */
+.waiting {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; box-sizing: border-box;
+  background: linear-gradient(160deg, #0e7a43, #0e4d30 70%);
+}
+.waiting[hidden] { display: none; }
+.waiting-card {
+  width: min(420px, 100%); box-sizing: border-box;
+  background: #fff; border-radius: 26px; padding: 28px 22px 22px;
+  text-align: center; box-shadow: 0 24px 60px rgb(0 0 0 / 30%);
+  max-height: calc(100dvh - 36px); overflow-y: auto;
+}
+.waiting-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 68px; height: 68px; border-radius: 22px;
+  background: #e9f6ee; color: #0e7a43;
+}
+.waiting-card h2 { margin: 16px 0 8px; font-size: 23px; line-height: 1.2; color: #17211b; }
+.waiting-card p { margin: 0; font-size: 16px; line-height: 1.5; color: #43524a; }
+.waiting-estimate {
+  margin: 18px 0 0; padding: 14px; border-radius: 16px; background: #f2f7f3;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.waiting-estimate strong { font-size: 24px; color: #0e4d30; }
+.waiting-estimate span { font-size: 13.5px; color: #5b6a61; }
+.waiting-bar {
+  margin: 16px 0 0; height: 12px; border-radius: 999px;
+  background: #e3ece5; overflow: hidden;
+}
+.waiting-bar span {
+  display: block; height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #17a35a, #ffcf4d);
+  transition: width .5s linear;
+}
+.waiting-bar.indeterminate span { width: 40%; animation: waitingSlide 1.4s ease-in-out infinite alternate; }
+@keyframes waitingSlide { from { margin-left: 0; } to { margin-left: 60%; } }
+.waiting-note { margin-top: 14px !important; font-size: 14px !important; }
+.waiting-retry {
+  margin-top: 18px; width: 100%; min-height: 50px; border: 0; border-radius: 999px;
+  background: #0e7a43; color: #fff; font: inherit; font-size: 16.5px; font-weight: 800; cursor: pointer;
+}
+.waiting-retry:disabled { opacity: .55; cursor: default; }
+.waiting-dismiss {
+  margin-top: 8px; width: 100%; min-height: 44px; border: 0; border-radius: 999px;
+  background: transparent; color: #1d4e89; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.consult-waiting {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 14px; padding: 12px 14px; box-sizing: border-box;
+  background: #fff7e0; border: 1.5px solid #f0dcab; border-radius: 16px; color: #6b4e12;
+}
+.consult-waiting[hidden] { display: none; }
+.consult-waiting-icon { font-size: 22px; line-height: 1; }
+.consult-waiting p { flex: 1; margin: 0; font-size: 14.5px; line-height: 1.45; }
+.consult-waiting button {
+  flex: none; min-height: 42px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: #0e7a43; color: #fff; font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
+}
+@media (max-width: 380px) {
+  .consult-waiting { flex-wrap: wrap; }
+  .consult-waiting button { width: 100%; }
+  .waiting-card { padding: 22px 18px 18px; }
+  .waiting-card h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting-bar.indeterminate span { animation: none; margin-left: 30%; }
+  .waiting-bar span { transition: none; }
+}
+/* Ajustes da verificação visual da sala de espera */
+.consult-waiting { flex-wrap: wrap; }
+.consult-waiting p { flex: 1 1 210px; }
+.consult-waiting button { flex: 1 1 150px; }
+@media (max-height: 660px) {
+  .waiting { padding: 12px; }
+  .waiting-card { padding: 18px 18px 14px; max-height: calc(100dvh - 24px); }
+  .waiting-logo { width: 52px; height: 52px; border-radius: 17px; }
+  .waiting-card h2 { margin-top: 10px; font-size: 20px; }
+  .waiting-card p { font-size: 15px; }
+  .waiting-estimate { margin-top: 12px; padding: 10px; }
+  .waiting-estimate strong { font-size: 21px; }
+  .waiting-bar { margin-top: 12px; }
+  .waiting-note { margin-top: 10px !important; }
+  .waiting-retry { margin-top: 12px; min-height: 46px; }
+  .waiting-dismiss { min-height: 40px; }
+}

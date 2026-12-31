@@ -37,12 +37,12 @@ function doGet(e) {
     if (action === 'health') return json_({ ok: true, service: 'listas-selecionados-publico' });
     if (action === 'approved') {
       const data = listApproved_();
-      return json_({ ok: true, submissions: data.submissions, pendingCount: data.pendingCount, submissionsPaused: data.submissionsPaused });
+      return json_({ ok: true, submissions: data.submissions, pendingCount: data.pendingCount, submissionsPaused: data.submissionsPaused, stale: Boolean(data.stale) });
     }
     if (action === 'duplicate-check') return json_({ ok: true, pendingDuplicate: hasPendingDuplicate_(e.parameter || {}) });
     return json_({ ok: false, error: 'Ação não reconhecida.' });
   } catch (error) {
-    return json_({ ok: false, error: safeError_(error) });
+    return json_(errorJson_(error));
   }
 }
 
@@ -53,13 +53,15 @@ function doPost(e) {
     if (payload.action === 'report') return json_(saveReport_(payload));
     if (payload.action !== 'submit') throw new Error('Ação não reconhecida.');
 
-    if (readPaused_()) throw new Error('Os envios estão pausados no momento. A consulta continua funcionando; tente mais tarde.');
+    if (readPaused_()) throw apiError_('PAUSED', 'Os envios estão pausados no momento. A consulta continua funcionando; tente mais tarde.');
     const submission = validateSubmission_(payload);
     enforceRateLimits_(payload.deviceId);
     const attemptId = cleanText_(payload.attemptId, 80);
 
     const lock = LockService.getScriptLock();
-    lock.waitLock(30000);
+    if (!lock.tryLock(15000)) {
+      throw apiError_('OVERLOADED', 'Muita gente enviando agora. Aguarde um pouco.', 30);
+    }
     try {
       // Idempotência: reenvio da mesma tentativa (internet caiu depois de
       // salvar) devolve o protocolo existente, sem criar duplicada.
@@ -116,7 +118,7 @@ function doPost(e) {
     if (createdFolder) {
       try { createdFolder.setTrashed(true); } catch (_) {}
     }
-    return json_({ ok: false, error: safeError_(error) });
+    return json_(errorJson_(error));
   }
 }
 
@@ -131,7 +133,7 @@ function saveReport_(payload) {
   if (text.length < 5) throw new Error('Escreva o aviso com pelo menos algumas palavras.');
   enforceReportRateLimits_(payload.deviceId);
   const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  if (!lock.tryLock(5000)) throw apiError_('OVERLOADED', 'Muita gente acessando agora. Aguarde um pouco.', 20);
   try {
     const spreadsheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     let sheet = spreadsheet.getSheetByName('Avisos');
@@ -152,12 +154,12 @@ function enforceReportRateLimits_(deviceId) {
   if (cleanDevice) {
     const key = 'report-device:' + cleanDevice;
     const count = Number(cache.get(key) || 0);
-    if (count >= 5) throw new Error('Muitos avisos deste aparelho em pouco tempo. Aguarde um pouco.');
+    if (count >= 5) throw apiError_('RATE_LIMITED', 'Muitos avisos deste aparelho em pouco tempo. Aguarde um pouco.', 300);
     cache.put(key, String(count + 1), 3600);
   }
   const globalKey = 'report-global:' + Math.floor(Date.now() / 600000);
   const globalCount = Number(cache.get(globalKey) || 0);
-  if (globalCount >= 60) throw new Error('Muitos avisos agora. Aguarde alguns minutos.');
+  if (globalCount >= 60) throw apiError_('RATE_LIMITED', 'Muitos avisos agora. Aguarde alguns minutos.', retryAfterWindow_());
   cache.put(globalKey, String(globalCount + 1), 660);
 }
 
@@ -171,7 +173,18 @@ function listApproved_() {
   if (cached) {
     try { return JSON.parse(cached); } catch (_) {}
   }
-  const rows = readRows_();
+  let rows;
+  try {
+    rows = readRows_();
+  } catch (error) {
+    // Servidor/planilha falhou sob carga: devolve a última lista boa
+    // guardada (marcada stale) em vez de erro para todo mundo.
+    const lastGood = cache.get('approved-last-good');
+    if (lastGood) {
+      try { const parsed = JSON.parse(lastGood); parsed.stale = true; return parsed; } catch (_) {}
+    }
+    throw apiError_('OVERLOADED', 'Muita gente acessando agora. Aguarde um pouco.', 30);
+  }
   const submissions = rows
     .filter(function (row) { return row.status === 'approved'; })
     .sort(function (a, b) { return String(b.criado_em).localeCompare(String(a.criado_em)); })
@@ -203,6 +216,7 @@ function listApproved_() {
     submissionsPaused: readPaused_(),
   };
   try { cache.put(cacheKey, JSON.stringify(result), 600); } catch (_) {}
+  try { cache.put('approved-last-good', JSON.stringify(result), 21600); } catch (_) {}
   return result;
 }
 
@@ -220,10 +234,22 @@ function shiftsOverlap_(a, b) {
 function hasPendingDuplicate_(params) {
   const school = normalize_(params.school);
   if (!school || VERSIONS.indexOf(params.version) === -1) return false;
-  return readRows_().some(function (row) {
-    return row.status === 'pending' && normalize_(row.escola) === school &&
-      row.regional === params.regional && shiftsOverlap_(row.turno, params.shift) &&
-      (row.versao || 'Preliminar') === params.version;
+  // Assinaturas dos pendentes em cache curto: conferir duplicada não
+  // pode ler a planilha inteira a cada digitação de cada pessoa.
+  const cache = CacheService.getScriptCache();
+  let signatures = null;
+  try { signatures = JSON.parse(cache.get('pending-signatures') || 'null'); } catch (_) {}
+  if (!Array.isArray(signatures)) {
+    signatures = readRows_()
+      .filter(function (row) { return row.status === 'pending'; })
+      .map(function (row) {
+        return { school: normalize_(row.escola), regional: row.regional, shift: row.turno, version: row.versao || 'Preliminar' };
+      });
+    try { cache.put('pending-signatures', JSON.stringify(signatures), 60); } catch (_) {}
+  }
+  return signatures.some(function (sig) {
+    return sig.school === school && sig.regional === params.regional &&
+      shiftsOverlap_(sig.shift, params.shift) && sig.version === params.version;
   });
 }
 function readPaused_() {
@@ -319,7 +345,7 @@ function enforceRateLimits_(deviceId) {
     const deviceKey = 'device:' + cleanDevice;
     const deviceCount = Number(cache.get(deviceKey) || 0);
     if (deviceCount >= 8) {
-      throw new Error('Muitos envios deste aparelho em pouco tempo. Aguarde um pouco e tente de novo.');
+      throw apiError_('RATE_LIMITED', 'Muitos envios deste aparelho em pouco tempo. Aguarde um pouco e tente de novo.', 300);
     }
     cache.put(deviceKey, String(deviceCount + 1), 3600);
   }
@@ -327,7 +353,7 @@ function enforceRateLimits_(deviceId) {
   const globalKey = 'global:' + Math.floor(Date.now() / 600000);
   const globalCount = Number(cache.get(globalKey) || 0);
   if (globalCount >= 120) {
-    throw new Error('O sistema está recebendo muitos envios agora. Aguarde alguns minutos.');
+    throw apiError_('RATE_LIMITED', 'O sistema está recebendo muitos envios agora. Aguarde alguns minutos.', retryAfterWindow_());
   }
   cache.put(globalKey, String(globalCount + 1), 660);
 }
@@ -379,6 +405,31 @@ function cleanText_(value, maxLength) {
 function safeError_(error) {
   const message = String((error && error.message) || error || 'Erro inesperado.');
   return message.slice(0, 300);
+}
+
+// Erro estruturado: a página reconhece sobrecarga/pausa pelo código e
+// mostra a sala de espera com o tempo certo, sem ler texto de erro.
+function apiError_(code, message, retryAfterSeconds) {
+  const error = new Error(message);
+  error.code = code;
+  error.retryAfterSeconds = Number(retryAfterSeconds || 0);
+  return error;
+}
+function retryAfterWindow_() {
+  return Math.max(15, 600 - Math.floor(Date.now() / 1000) % 600);
+}
+function errorJson_(error) {
+  const message = safeError_(error);
+  let code = String((error && error.code) || '');
+  if (!code && /timed out waiting for lock|service invoked too many times|quota|bandwidth|too many/i.test(message)) {
+    code = 'OVERLOADED';
+  }
+  return {
+    ok: false,
+    error: code === 'OVERLOADED' ? 'Muita gente acessando agora. Aguarde um pouco.' : message,
+    code: code || 'ERROR',
+    retryAfterSeconds: Number((error && error.retryAfterSeconds) || (code === 'OVERLOADED' ? 30 : 0)),
+  };
 }
 
 function json_(object) {
